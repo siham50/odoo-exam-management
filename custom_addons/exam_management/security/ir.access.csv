@@ -1,0 +1,6 @@
+id,name,model_id,group_id/id,operation,domain
+access_exam_room_user,exam.room consultation,exam.room,exam_management.group_exam_user,r,
+access_exam_room_manager,exam.room responsable,exam.room,exam_management.group_exam_manager,crud,
+access_exam_room_unavailability_user,exam.room.unavailability consultation,exam.room.unavailability,exam_management.group_exam_user,r,
+access_exam_room_unavailability_manager,exam.room.unavailability responsable,exam.room.unavailability,exam_management.group_exam_manager,crud,
+access_exam_room_availability_user,exam.room.availability consultation,exam.room.availability,exam_management.group_exam_user,crud,

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_exam_room_list" model="ir.ui.view">
+        <field name="visibility">public</field>
+        <field name="name">exam.room.list</field>
+        <field name="model">exam.room</field>
+        <field name="arch" type="xml">
+            <list><field name="name"/><field name="code"/><field name="capacity"/><field name="room_type"/><field name="state"/></list>
+        </field>
+    </record>
+    <record id="view_exam_room_form" model="ir.ui.view">
+        <field name="visibility">public</field>
+        <field name="name">exam.room.form</field>
+        <field name="model">exam.room</field>
+        <field name="arch" type="xml">
+            <form string="Salle d'examen">
+                <sheet>
+                    <group><group><field name="name"/><field name="code"/><field name="capacity"/></group>
+                        <group><field name="room_type"/><field name="state"/></group></group>
+                    <notebook><page string="Indisponibilités"><field name="unavailability_ids" context="{'default_room_id': id}">
+                        <list><field name="date_start"/><field name="date_end"/><field name="reason"/></list>
+                        <form><group><field name="date_start"/><field name="date_end"/><field name="reason"/></group></form>
+                    </field></page></notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_exam_room_search" model="ir.ui.view">
+        <field name="visibility">public</field>
+        <field name="name">exam.room.search</field><field name="model">exam.room</field>
+        <field name="arch" type="xml">
+            <search><field name="name"/><field name="code"/><field name="room_type"/>
+                <filter name="available" string="Disponibles" domain="[('state', '=', 'available')]"/>
+                <filter name="unavailable" string="Indisponibles" domain="[('state', '=', 'unavailable')]"/>
+                <separator/><filter name="group_type" string="Type" context="{'group_by': 'room_type'}"/>
+                <filter name="group_state" string="État" context="{'group_by': 'state'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_exam_room" model="ir.actions.act_window">
+        <field name="name">Salles</field><field name="res_model">exam.room</field><field name="view_mode">list,form</field>
+    </record>
+    <record id="view_exam_room_unavailability_list" model="ir.ui.view">
+        <field name="visibility">public</field>
+        <field name="name">exam.room.unavailability.list</field><field name="model">exam.room.unavailability</field>
+        <field name="arch" type="xml"><list><field name="room_id"/><field name="date_start"/><field name="date_end"/><field name="reason"/></list></field>
+    </record>
+    <record id="view_exam_room_unavailability_form" model="ir.ui.view">
+        <field name="visibility">public</field>
+        <field name="name">exam.room.unavailability.form</field><field name="model">exam.room.unavailability</field>
+        <field name="arch" type="xml"><form string="Indisponibilité"><sheet><group>
+            <field name="room_id"/><field name="date_start"/><field name="date_end"/><field name="reason"/>
+        </group></sheet></form></field>
+    </record>
+    <record id="view_exam_room_unavailability_search" model="ir.ui.view">
+        <field name="visibility">public</field>
+        <field name="name">exam.room.unavailability.search</field><field name="model">exam.room.unavailability</field>
+        <field name="arch" type="xml"><search><field name="room_id"/><field name="reason"/>
+            <filter name="date_start" string="Début" date="date_start"/>
+            <filter name="date_end" string="Fin" date="date_end"/>
+            <separator/><filter name="group_room" string="Salle" context="{'group_by': 'room_id'}"/>
+        </search></field>
+    </record>
+    <record id="action_exam_room_unavailability" model="ir.actions.act_window">
+        <field name="name">Indisponibilités</field><field name="res_model">exam.room.unavailability</field><field name="view_mode">list,form</field>
+    </record>
+</odoo>
