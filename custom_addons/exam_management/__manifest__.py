@@ -6,6 +6,7 @@
     'category': 'Education',
     'depends': ['base', 'website'],
     'data': [
+        'security/exam_constraint_data.xml',
         'security/exam_security.xml',
         'security/ir.access.csv',
         'views/exam_room_views.xml',

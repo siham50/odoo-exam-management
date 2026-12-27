@@ -18,11 +18,15 @@ class ExamInvigilatorAvailability(models.TransientModel):
             ('date_start', '<', self.date_end),
             ('date_end', '>', self.date_start),
         ])
+        occupied = self.env['exam.room.assignment'].sudo().with_context(active_test=False).search([
+            ('exam_id.planning_start', '<', self.date_end),
+            ('exam_id.planning_end', '>', self.date_start),
+        ])
         return {
             'type': 'ir.actions.act_window',
             'name': 'Intervenants disponibles',
             'res_model': 'exam.invigilator',
             'view_mode': 'list,form',
-            'domain': [('active', '=', True), ('id', 'not in', unavailable.invigilator_id.ids)],
+            'domain': [('active', '=', True), ('id', 'not in', (unavailable.invigilator_id | occupied.invigilator_ids).ids)],
             'target': 'current',
         }

@@ -3,18 +3,21 @@
     <record id="view_exam_session_form_planning" model="ir.ui.view">
         <field name="visibility">public</field><field name="name">exam.session.form.planning</field>
         <field name="model">exam.session</field><field name="inherit_id" ref="view_exam_session_form"/>
-        <field name="arch" type="xml"><xpath expr="//field[@name='date_end']" position="after"><field name="planning_timezone"/></xpath></field>
+        <field name="arch" type="xml"><xpath expr="//field[@name='date_end']" position="after"><field name="planning_timezone"/><field name="min_invigilators"/><field name="max_invigilators"/><field name="min_rest_minutes"/></xpath></field>
     </record>
     <record id="view_exam_exam_form_planning" model="ir.ui.view">
         <field name="visibility">public</field><field name="name">exam.exam.form.planning</field>
         <field name="model">exam.exam</field><field name="inherit_id" ref="view_exam_exam_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <header><button name="action_check_planning" string="Vérifier la planification" type="object" groups="exam_management.group_exam_manager"/></header>
+            </xpath>
             <xpath expr="//field[@name='timeslot_id']" position="after">
                 <field name="planning_state"/><field name="total_room_capacity"/><field name="allocated_student_count"/>
             </xpath>
             <xpath expr="//sheet" position="inside">
                 <notebook><page string="Affectations des salles">
-                    <p>La planification est complète lorsque tous les étudiants sont répartis dans des salles suffisamment grandes, avec au moins un surveillant par salle.</p>
+                    <p>La planification est complète lorsque tous les étudiants sont répartis dans des salles suffisamment grandes et que chaque salle respecte le nombre de surveillants de la session.</p>
                     <field name="room_assignment_ids">
                         <list editable="bottom"><field name="room_id"/><field name="room_capacity"/><field name="student_count"/><field name="invigilator_ids" widget="many2many_tags"/></list>
                         <form string="Affectation de salle"><group><field name="room_id"/><field name="room_capacity"/><field name="student_count"/><field name="invigilator_ids" widget="many2many_tags"/></group></form>

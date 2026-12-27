@@ -18,11 +18,15 @@ class ExamRoomAvailability(models.TransientModel):
             ('date_start', '<', self.date_end),
             ('date_end', '>', self.date_start),
         ])
+        occupied = self.env['exam.room.assignment'].sudo().search([
+            ('exam_id.planning_start', '<', self.date_end),
+            ('exam_id.planning_end', '>', self.date_start),
+        ])
         return {
             'type': 'ir.actions.act_window',
             'name': 'Salles disponibles',
             'res_model': 'exam.room',
             'view_mode': 'list,form',
-            'domain': [('state', '=', 'available'), ('id', 'not in', unavailable.room_id.ids)],
+            'domain': [('state', '=', 'available'), ('id', 'not in', (unavailable.room_id | occupied.room_id).ids)],
             'target': 'current',
         }

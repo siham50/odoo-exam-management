@@ -44,9 +44,8 @@ class TestExamPlanning(TransactionCase):
         self.assertEqual(self.exam.allocated_student_count, 30)
         self.assertIn(assignment, self.room.exam_assignment_ids)
         self.assertIn(assignment, self.invigilator.surveillance_assignment_ids)
-        self.room.capacity = 25
-        self.assertEqual(self.exam.planning_state, 'unplanned')
-        self.room.capacity = 40
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            self.room.capacity = 25
         assignment.invigilator_ids = [(5, 0, 0)]
         self.assertEqual(self.exam.planning_state, 'unplanned')
         with self.assertRaises(ValidationError), self.cr.savepoint():
@@ -72,11 +71,12 @@ class TestExamPlanning(TransactionCase):
         second_room = self.env['exam.room'].create({
             'name': 'Salle B', 'code': 'PLAN-B', 'capacity': 20,
         })
+        second_invigilator = self.invigilator.copy({'registration_number': 'PLAN002'})
         lines = self.env['exam.room.assignment'].create([
             {'exam_id': self.exam.id, 'room_id': self.room.id, 'student_count': 20,
              'invigilator_ids': [(6, 0, self.invigilator.ids)]},
             {'exam_id': self.exam.id, 'room_id': second_room.id, 'student_count': 10,
-             'invigilator_ids': [(6, 0, self.invigilator.ids)]},
+             'invigilator_ids': [(6, 0, second_invigilator.ids)]},
         ])
         self.assertEqual(self.exam.total_room_capacity, 60)
         self.assertEqual(self.exam.allocated_student_count, 30)

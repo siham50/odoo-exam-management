@@ -4,7 +4,7 @@
         <field name="visibility">public</field>
         <field name="name">exam.room.availability.form</field><field name="model">exam.room.availability</field>
         <field name="arch" type="xml"><form string="Rechercher les salles disponibles">
-            <p>Les salles disponibles sans indisponibilité sur la période seront affichées.</p>
+            <p>Les salles disponibles sans indisponibilité ni affectation simultanée seront affichées.</p>
             <group><field name="date_start"/><field name="date_end"/></group>
             <footer><button name="action_find_rooms" string="Rechercher" type="object" class="btn-primary"/>
                 <button string="Annuler" special="cancel" class="btn-secondary"/></footer>

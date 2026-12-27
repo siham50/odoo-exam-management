@@ -61,6 +61,7 @@ class ExamExam(models.Model):
     planning_end = fields.Datetime(string='Fin', compute='_compute_planning_dates', store=True)
 
     @api.depends('timeslot_id', 'student_count', 'room_assignment_ids',
+                 'session_id.min_invigilators', 'session_id.max_invigilators',
                  'room_assignment_ids.student_count', 'room_assignment_ids.room_id.capacity',
                  'room_assignment_ids.invigilator_ids', 'room_assignment_ids.invigilator_ids.active')
     def _compute_planning(self):
@@ -71,7 +72,10 @@ class ExamExam(models.Model):
             complete = (exam.timeslot_id and assignments and exam.student_count > 0
                         and exam.allocated_student_count == exam.student_count
                         and all(line.student_count > 0 and line.student_count <= line.room_id.capacity
-                                and line.invigilator_ids for line in assignments))
+                                and len(line.invigilator_ids) >= exam.session_id.min_invigilators
+                                and (not exam.session_id.max_invigilators
+                                     or len(line.invigilator_ids) <= exam.session_id.max_invigilators)
+                                for line in assignments))
             exam.planning_state = 'planned' if complete else 'unplanned'
 
     @api.depends('timeslot_id.date', 'timeslot_id.hour_start', 'timeslot_id.hour_end',

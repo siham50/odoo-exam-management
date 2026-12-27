@@ -6,7 +6,7 @@
         <field name="model">exam.invigilator.availability</field>
         <field name="arch" type="xml">
             <form string="Rechercher les intervenants disponibles">
-                <p>Les intervenants actifs sans indisponibilité sur la période seront affichés.</p>
+                <p>Les intervenants actifs sans indisponibilité ni surveillance simultanée seront affichés. Le repos et les plafonds sont vérifiés lors de l'affectation à une session.</p>
                 <group><field name="date_start"/><field name="date_end"/></group>
                 <footer>
                     <button name="action_find_invigilators" string="Rechercher" type="object" class="btn-primary"/>

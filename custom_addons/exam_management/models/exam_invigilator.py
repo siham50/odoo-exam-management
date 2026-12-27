@@ -18,7 +18,7 @@ class ExamInvigilator(models.Model):
         string="Type d'intervenant", required=True,
     )
     max_per_day = fields.Integer(string='Maximum de surveillances par jour', required=True, default=1)
-    max_per_period = fields.Integer(string='Maximum de surveillances par période', required=True, default=1)
+    max_per_period = fields.Integer(string='Maximum de surveillances par session', required=True, default=1)
     active = fields.Boolean(string='Actif', default=True)
     unavailability_ids = fields.One2many(
         'exam.invigilator.unavailability', 'invigilator_id', string='Indisponibilités',
