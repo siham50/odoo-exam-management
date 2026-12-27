@@ -5,4 +5,8 @@
     <menuitem id="menu_exam_room_list" name="Salles" parent="menu_exam_rooms" action="action_exam_room" sequence="10"/>
     <menuitem id="menu_exam_room_unavailability" name="Indisponibilités" parent="menu_exam_rooms" action="action_exam_room_unavailability" sequence="20"/>
     <menuitem id="menu_exam_room_availability" name="Disponibilités par période" parent="menu_exam_rooms" action="action_exam_room_availability" sequence="30"/>
+    <menuitem id="menu_exam_invigilators" name="Intervenants" parent="menu_exam_management_root" sequence="20"/>
+    <menuitem id="menu_exam_invigilator_list" name="Intervenants" parent="menu_exam_invigilators" action="action_exam_invigilator" sequence="10"/>
+    <menuitem id="menu_exam_invigilator_unavailability" name="Indisponibilités" parent="menu_exam_invigilators" action="action_exam_invigilator_unavailability" sequence="20"/>
+    <menuitem id="menu_exam_invigilator_availability" name="Disponibilités par période" parent="menu_exam_invigilators" action="action_exam_invigilator_availability" sequence="30"/>
 </odoo>
