@@ -125,6 +125,11 @@ class ExamExam(models.Model):
         string="Type d'examen", required=True,
     )
     timeslot_id = fields.Many2one('exam.timeslot', string='Créneau', ondelete='restrict', domain="[('session_id', '=', session_id)]")
+    required_room_type = fields.Selection(
+        [('classroom', 'Salle classique'), ('amphitheater', 'Amphithéâtre'),
+         ('computer_lab', 'Laboratoire informatique')],
+        string='Type de salle requis', help='Laisser vide pour accepter tous les types de salle.',
+    )
 
     _duration_positive = models.Constraint(
         'CHECK(duration_minutes > 0)', 'La durée doit être strictement positive.',

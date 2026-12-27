@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_exam_session_form_generate" model="ir.ui.view">
+        <field name="visibility">public</field>
+        <field name="name">exam.session.form.generate</field>
+        <field name="model">exam.session</field>
+        <field name="inherit_id" ref="view_exam_session_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <header><button name="action_open_generate_planning" type="object" string="Générer le planning" class="btn-primary" groups="exam_management.group_exam_manager"/></header>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_exam_exam_form_room_type" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.exam.form.room.type</field>
+        <field name="model">exam.exam</field><field name="inherit_id" ref="view_exam_exam_form"/>
+        <field name="arch" type="xml"><xpath expr="//field[@name='timeslot_id']" position="before"><field name="required_room_type"/></xpath></field>
+    </record>
+    <record id="view_exam_generate_planning_form" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.generate.planning.form</field>
+        <field name="model">exam.generate.planning</field>
+        <field name="arch" type="xml">
+            <form string="Proposition de planning">
+                <group><field name="session_id"/><field name="state" invisible="1"/><field name="generated_replace_all" invisible="1"/>
+                    <field name="replace_all" readonly="state != 'draft'"/>
+                </group>
+                <p invisible="state != 'draft'">La génération prépare une proposition sans modifier les examens. Les affectations existantes sont conservées par défaut.</p>
+                <p invisible="not replace_all or state != 'draft'">La replanification complète remplace toutes les affectations de la session, y compris celles des examens sans solution proposée, lors de l'application confirmée.</p>
+                <group invisible="state == 'draft'"><field name="proposed_count"/><field name="preserved_count"/><field name="failed_count"/></group>
+                <field name="line_ids" invisible="state == 'draft'" readonly="state == 'applied'">
+                    <list create="false" delete="false"><field name="exam_id"/><field name="status"/><field name="timeslot_id"/><field name="reason"/></list>
+                    <form string="Détail de la proposition">
+                        <group><field name="exam_id"/><field name="session_id" invisible="1"/>
+                            <field name="status" readonly="status == 'preserved'"/>
+                            <field name="reason"/><field name="timeslot_id" domain="[('session_id', '=', session_id)]" readonly="status == 'preserved'"/>
+                        </group>
+                        <field name="room_ids" readonly="status == 'preserved'">
+                            <list editable="bottom"><field name="room_id"/><field name="student_count"/><field name="invigilator_ids" widget="many2many_tags"/></list>
+                        </field>
+                    </form>
+                </field>
+                <group invisible="state != 'proposal' or not generated_replace_all">
+                    <field name="confirm_replace"/>
+                </group>
+                <footer>
+                    <button name="action_generate" type="object" string="Générer la proposition" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_apply" type="object" string="Appliquer la proposition" class="btn-primary" invisible="state != 'proposal' or generated_replace_all"/>
+                    <button name="action_apply" type="object" string="Confirmer la replanification complète" class="btn-primary" invisible="state != 'proposal' or not generated_replace_all" confirm="Toutes les affectations actuelles de la session seront supprimées, y compris celles des examens sans solution proposée. Continuer ?"/>
+                    <button string="Fermer" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

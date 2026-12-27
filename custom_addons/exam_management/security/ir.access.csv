@@ -21,3 +21,6 @@ access_exam_exam_user,exam.exam consultation,exam.exam,exam_management.group_exa
 access_exam_exam_manager,exam.exam responsable,exam.exam,exam_management.group_exam_manager,crud,
 access_exam_room_assignment_user,exam.room.assignment consultation,exam.room.assignment,exam_management.group_exam_user,r,
 access_exam_room_assignment_manager,exam.room.assignment responsable,exam.room.assignment,exam_management.group_exam_manager,crud,
+access_exam_generate_planning_manager,exam.generate.planning responsable,exam.generate.planning,exam_management.group_exam_manager,crud,
+access_exam_generate_line_manager,exam.generate.line responsable,exam.generate.line,exam_management.group_exam_manager,crud,
+access_exam_generate_room_manager,exam.generate.room responsable,exam.generate.room,exam_management.group_exam_manager,crud,

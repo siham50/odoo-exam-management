@@ -55,6 +55,7 @@ class ExamConstraints(models.Model):
         all_exams = Exam.search([('timeslot_id', '!=', False)])
         all_assignments = Assignment.search([('exam_id.timeslot_id', '!=', False)])
         targets = self.sudo().with_context(active_test=False).exists()
+        requested = targets
         affected_invigilators = targets.mapped('room_assignment_ids.invigilator_ids')
         if affected_invigilators:
             targets |= all_assignments.filtered(
@@ -66,18 +67,20 @@ class ExamConstraints(models.Model):
             start, end = bounds
             if slot and exam.duration_minutes > (end - start).total_seconds() / 60 + 0.000001:
                 raise ValidationError("La durée de l'examen « %s » dépasse la durée réelle de son créneau." % exam.name)
-            if require_complete and (not slot or not exam.room_assignment_ids):
+            if require_complete and exam in requested and (not slot or not exam.room_assignment_ids):
                 raise ValidationError("L'examen « %s » doit avoir un créneau et au moins une salle." % exam.name)
             if start:
                 for other in all_exams - exam:
                     other_start, other_end = other.timeslot_id._local_bounds_utc()
                     if start < other_end and end > other_start and exam.group_ids & other.group_ids:
                         raise ValidationError("L'examen « %s » chevauche « %s » pour un même groupe." % (exam.name, other.name))
-            if require_complete and sum(exam.room_assignment_ids.mapped('student_count')) != exam.student_count:
+            if require_complete and exam in requested and sum(exam.room_assignment_ids.mapped('student_count')) != exam.student_count:
                 raise ValidationError("L'effectif réparti pour « %s » doit être égal à l'effectif total." % exam.name)
             for line in exam.room_assignment_ids:
                 room = line.room_id
                 invigilators = line.with_context(active_test=False).invigilator_ids
+                if exam.required_room_type and room.room_type != exam.required_room_type:
+                    raise ValidationError("La salle « %s » ne correspond pas au type requis pour « %s »." % (room.name, exam.name))
                 if line.student_count > room.capacity:
                     raise ValidationError("L'effectif affecté à « %s » dépasse sa capacité (%s)." % (room.name, room.capacity))
                 if room.state != 'available':
@@ -87,7 +90,7 @@ class ExamConstraints(models.Model):
                 maximum = exam.session_id.max_invigilators
                 if maximum and len(invigilators) > maximum:
                     raise ValidationError("La salle « %s » dépasse le maximum de %s surveillants." % (room.name, maximum))
-                if require_complete and (line.student_count <= 0 or len(invigilators) < exam.session_id.min_invigilators):
+                if require_complete and exam in requested and (line.student_count <= 0 or len(invigilators) < exam.session_id.min_invigilators):
                     raise ValidationError("La salle « %s » doit avoir un effectif positif et au moins %s surveillant(s)." % (room.name, exam.session_id.min_invigilators))
                 if not start:
                     continue
@@ -134,7 +137,7 @@ class ExamConstraints(models.Model):
         return records
 
     def write(self, vals):
-        relevant = {'timeslot_id', 'session_id', 'group_ids', 'duration_minutes'} & vals.keys()
+        relevant = {'timeslot_id', 'session_id', 'group_ids', 'duration_minutes', 'required_room_type'} & vals.keys()
         if relevant:
             self.env['exam.planning.lock']._serialize()
         result = super().write(vals)
@@ -178,7 +181,7 @@ class ExamRoomConstraints(models.Model):
     _inherit = 'exam.room'
 
     def write(self, vals):
-        relevant = {'capacity', 'state'} & vals.keys()
+        relevant = {'capacity', 'state', 'room_type'} & vals.keys()
         if relevant:
             self.env['exam.planning.lock']._serialize()
         result = super().write(vals)

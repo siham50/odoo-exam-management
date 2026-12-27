@@ -15,6 +15,7 @@
         'views/exam_planning_views.xml',
         'wizard/exam_room_availability_views.xml',
         'wizard/exam_invigilator_availability_views.xml',
+        'wizard/exam_generate_planning_views.xml',
         'views/exam_menus.xml',
     ],
     'installable': True,
