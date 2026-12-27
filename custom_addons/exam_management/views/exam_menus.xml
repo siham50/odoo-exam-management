@@ -14,4 +14,5 @@
     <menuitem id="menu_exam_session" name="Sessions" parent="menu_exam_management_root" action="action_exam_session" sequence="50"/>
     <menuitem id="menu_exam_timeslot" name="Créneaux" parent="menu_exam_management_root" action="action_exam_timeslot" sequence="60"/>
     <menuitem id="menu_exam_exam" name="Examens" parent="menu_exam_management_root" action="action_exam_exam" sequence="70"/>
+    <menuitem id="menu_exam_planning" name="Planification" parent="menu_exam_management_root" action="action_exam_planning" sequence="80"/>
 </odoo>
