@@ -10,6 +10,7 @@
         'security/ir.access.csv',
         'views/exam_room_views.xml',
         'views/exam_invigilator_views.xml',
+        'views/exam_academic_views.xml',
         'wizard/exam_room_availability_views.xml',
         'wizard/exam_invigilator_availability_views.xml',
         'views/exam_menus.xml',
