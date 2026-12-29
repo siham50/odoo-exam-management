@@ -1,5 +1,5 @@
 from odoo.exceptions import AccessError
-from odoo.tests import TransactionCase
+from odoo.tests import HttpCase, TransactionCase
 
 
 class TestExamReporting(TransactionCase):
@@ -88,3 +88,16 @@ class TestExamReporting(TransactionCase):
         self.assertIn(self.exam, self.env['exam.exam'].search([('search_room_id', '=', self.room1.id)]))
         self.assertIn(self.exam, self.env['exam.exam'].search([('search_invigilator_id', '=', self.inv1.id)]))
         self.assertIn(self.exam, self.env['exam.exam'].search([('group_ids', 'in', self.group.ids)]))
+
+
+class TestExamReportingPDF(HttpCase, TestExamReporting):
+    def test_render_global_and_individual_pdfs(self):
+        reports = self.env['ir.actions.report'].with_user(self.manager).with_context(force_report_rendering=True)
+        for report_name, docids in (
+            ('exam_management.report_session_planning', self.session.ids),
+            ('exam_management.report_invigilator_planning', self.inv1.ids),
+        ):
+            with self.subTest(report=report_name):
+                content, kind = reports._render_qweb_pdf(report_name, docids)
+                self.assertEqual(kind, 'pdf')
+                self.assertTrue(content.startswith(b'%PDF-'))

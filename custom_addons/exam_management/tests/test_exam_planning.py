@@ -1,5 +1,7 @@
 from datetime import datetime
 
+from psycopg2.errors import CheckViolation, UniqueViolation
+
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import TransactionCase
 
@@ -48,11 +50,11 @@ class TestExamPlanning(TransactionCase):
             self.room.capacity = 25
         assignment.invigilator_ids = [(5, 0, 0)]
         self.assertEqual(self.exam.planning_state, 'unplanned')
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(UniqueViolation), self.cr.savepoint():
             self.env['exam.room.assignment'].create({
                 'exam_id': self.exam.id, 'room_id': self.room.id, 'student_count': 1,
             })
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(CheckViolation), self.cr.savepoint():
             assignment.student_count = -1
 
     def test_calendar_timezone_and_slot_changes(self):

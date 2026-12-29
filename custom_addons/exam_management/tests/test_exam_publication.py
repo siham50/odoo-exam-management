@@ -1,9 +1,10 @@
 from unittest.mock import patch
 
 from werkzeug.exceptions import NotFound
+from werkzeug.wrappers import Response
 
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.tests import TransactionCase
+from odoo.tests import HttpCase, TransactionCase
 
 from ..controllers import exam_planning
 
@@ -90,8 +91,11 @@ class TestExamPublication(TransactionCase):
 
     def test_revalidation_only_notifies_affected(self):
         self._publish()
+        self.assertFalse(self.session.with_user(self.manager).has_unvalidated_changes)
         self.room1.name = 'Salle modifiée'
+        self.assertTrue(self.session.with_user(self.manager).has_unvalidated_changes)
         self.session.with_user(self.manager).action_validate_planning()
+        self.assertFalse(self.session.with_user(self.manager).has_unvalidated_changes)
         self.slot.hour_end = 11.5
         with self.assertRaises(UserError):
             self.session.with_user(self.manager).action_publish_planning()
@@ -156,6 +160,22 @@ class TestExamPublication(TransactionCase):
         notification.mail_id.sudo().write({'state': 'sent'})
         self.assertEqual(notification.status, 'sent')
         self.assertTrue(notification.sent_at)
+        sent_at = notification.sent_at
+        notification.mail_id.sudo().unlink()
+        notification.invalidate_recordset(['mail_id', 'status'])
+        self.assertEqual(notification.status, 'sent')
+        self.assertEqual(notification.sent_at, sent_at)
+
+    def test_unauthorized_email_deletion_does_not_change_history(self):
+        self._publish()
+        notification = self.env['exam.notification'].sudo().search([
+            ('session_id', '=', self.session.id), ('invigilator_id', '=', self.inv1.id),
+        ], limit=1)
+        before = notification.last_known_status
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            notification.mail_id.with_user(self.reader).unlink()
+        self.assertEqual(notification.last_known_status, before)
+        self.assertEqual(notification.status, 'outgoing')
 
     def test_secret_link_only_allows_latest_notification(self):
         self._publish()
@@ -169,11 +189,12 @@ class TestExamPublication(TransactionCase):
 
             @staticmethod
             def make_response(body, headers):
-                return body, dict(headers)
+                return Response(body, headers=headers)
 
         with patch.object(exam_planning, 'request', FakeRequest()):
             controller = exam_planning.ExamPlanningController()
-            body, headers = controller.individual_planning(old_token)
+            response = controller.individual_planning(old_token)
+            body, headers = response.get_data(as_text=True), response.headers
             self.assertIn('Salle A', body)
             self.assertNotIn('Salle B', body)
             self.assertEqual(headers['Cache-Control'], 'no-store, private')
@@ -186,4 +207,31 @@ class TestExamPublication(TransactionCase):
             latest = self.env['exam.notification'].sudo().search([
                 ('session_id', '=', self.session.id), ('invigilator_id', '=', self.inv1.id),
             ], order='id desc', limit=1)
-            self.assertIn('Nouvelle salle', controller.individual_planning(latest.access_token)[0])
+            self.assertIn('Nouvelle salle', controller.individual_planning(latest.access_token).get_data(as_text=True))
+
+
+class TestExamPublicationHTTP(HttpCase, TestExamPublication):
+    def test_secret_link_over_http(self):
+        self._publish()
+        notification = self.env['exam.notification'].sudo().search([
+            ('session_id', '=', self.session.id), ('invigilator_id', '=', self.inv1.id),
+        ], limit=1)
+        old_token = notification.access_token
+        response = self.url_open('/exam/planning/' + old_token)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('Salle A', response.text)
+        self.assertNotIn('Salle B', response.text)
+        self.assertIn('no-store', response.headers.get('Cache-Control', ''))
+        self.assertEqual(self.url_open('/exam/planning/lien-invalide').status_code, 404)
+        self.room1.name = 'Salle modifiée'
+        self.session.with_user(self.manager).action_validate_planning()
+        still_published = self.url_open('/exam/planning/' + old_token)
+        self.assertEqual(still_published.status_code, 200)
+        self.assertIn('Salle A', still_published.text)
+        self.assertNotIn('Salle modifiée', still_published.text)
+        self.session.with_user(self.manager).action_publish_planning()
+        self.assertEqual(self.url_open('/exam/planning/' + old_token).status_code, 404)
+        latest = self.env['exam.notification'].sudo().search([
+            ('session_id', '=', self.session.id), ('invigilator_id', '=', self.inv1.id),
+        ], order='id desc', limit=1)
+        self.assertIn('Salle modifiée', self.url_open('/exam/planning/' + latest.access_token).text)

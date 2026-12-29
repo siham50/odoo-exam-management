@@ -2,22 +2,60 @@
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
+*.egg
+build/
+dist/
 .venv/
 venv/
+env/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.cache/
+.hypothesis/
+.tox/
+.nox/
 .coverage
+.coverage.*
 htmlcov/
 
 # Odoo local configuration, data and logs
 odoo.conf
+.odoorc
+.pgpass
+*.conf.local
+*.pid
 *.log
 filestore/
 sessions/
+.local/share/Odoo/
+.odoo-data/
+backups/
+
+# Local secrets and database backups
+.env
+.env.*
+!.env.example
+*.dump
+*.backup
+*.sql.gz
 
 # Local editor and operating system files
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Database exports
+*.sql
+*.zip
+
+# Generated reports
+*.pdf

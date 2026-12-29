@@ -1,3 +1,5 @@
+from psycopg2.errors import CheckViolation, UniqueViolation
+
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import TransactionCase
 
@@ -53,9 +55,9 @@ class TestExamAcademic(TransactionCase):
             self.slot.hour_end = 10
         with self.assertRaises(ValidationError), self.cr.savepoint():
             exam.duration_minutes = 121
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(CheckViolation), self.cr.savepoint():
             exam.duration_minutes = 0
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(CheckViolation), self.cr.savepoint():
             self.group.student_count = -1
 
     def test_session_mismatch(self):
@@ -67,9 +69,9 @@ class TestExamAcademic(TransactionCase):
             self.slot.session_id = other
 
     def test_unique_codes_and_access(self):
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(UniqueViolation), self.cr.savepoint():
             self.subject.copy({'name': 'Autre matière'})
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(UniqueViolation), self.cr.savepoint():
             self.group.copy({'name': 'Autre groupe'})
         user = self.env['res.users'].create({
             'name': 'Lecteur des examens', 'login': 'exam_academic_reader_test',

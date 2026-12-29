@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <menuitem id="menu_exam_management_root" name="Gestion des examens" sequence="10" groups="exam_management.group_exam_user"/>
+    <menuitem id="menu_exam_management_root" name="Gestion des examens" sequence="10" groups="exam_management.group_exam_user" web_icon="exam_management,static/description/icon.png"/>
     <menuitem id="menu_exam_rooms" name="Salles" parent="menu_exam_management_root" sequence="10"/>
     <menuitem id="menu_exam_room_list" name="Salles" parent="menu_exam_rooms" action="action_exam_room" sequence="10"/>
     <menuitem id="menu_exam_room_unavailability" name="Indisponibilités" parent="menu_exam_rooms" action="action_exam_room_unavailability" sequence="20"/>

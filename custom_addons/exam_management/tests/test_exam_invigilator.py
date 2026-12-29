@@ -1,4 +1,6 @@
-from odoo.exceptions import AccessError, ValidationError
+from psycopg2.errors import CheckViolation, UniqueViolation
+
+from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase
 
 
@@ -13,12 +15,12 @@ class TestExamInvigilator(TransactionCase):
 
     def test_constraints(self):
         invigilator = self.invigilators.create(self.values)
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(UniqueViolation), self.cr.savepoint():
             self.invigilators.create(dict(self.values, name='Autre'))
         for field in ('max_per_day', 'max_per_period'):
-            with self.assertRaises(ValidationError), self.cr.savepoint():
+            with self.assertRaises(CheckViolation), self.cr.savepoint():
                 invigilator.write({field: 0})
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(CheckViolation), self.cr.savepoint():
             self.env['exam.invigilator.unavailability'].create({
                 'invigilator_id': invigilator.id, 'reason': 'Absence',
                 'date_start': '2030-01-01 10:00:00', 'date_end': '2030-01-01 10:00:00',
@@ -41,7 +43,7 @@ class TestExamInvigilator(TransactionCase):
         self.assertIn(free, result)
         wizard.date_start = '2030-01-01 11:00:00'
         self.assertIn(busy, self.invigilators.search(wizard.action_find_invigilators()['domain']))
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(CheckViolation), self.cr.savepoint():
             wizard.date_end = wizard.date_start
 
     def test_consultation_access(self):

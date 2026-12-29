@@ -51,6 +51,21 @@ class ExamSessionPublication(models.Model):
             raise AccessError('Cette action est réservée aux responsables des examens.')
         self.check_access('write')
 
+    @api.depends(
+        'validated_snapshot', 'name', 'planning_timezone', 'academic_year', 'session_type',
+        'semester', 'date_start', 'date_end', 'instructions', 'exam_ids',
+        'exam_ids.name', 'exam_ids.subject_id', 'exam_ids.exam_type', 'exam_ids.program',
+        'exam_ids.level', 'exam_ids.semester', 'exam_ids.responsible_id',
+        'exam_ids.timeslot_id', 'exam_ids.timeslot_id.date', 'exam_ids.timeslot_id.hour_start',
+        'exam_ids.timeslot_id.hour_end', 'exam_ids.group_ids', 'exam_ids.student_count',
+        'exam_ids.duration_minutes', 'exam_ids.required_room_type', 'exam_ids.room_assignment_ids',
+        'exam_ids.room_assignment_ids.room_id', 'exam_ids.room_assignment_ids.room_id.name',
+        'exam_ids.room_assignment_ids.room_id.capacity', 'exam_ids.room_assignment_ids.student_count',
+        'exam_ids.room_assignment_ids.invigilator_ids', 'exam_ids.room_assignment_ids.invigilator_ids.name',
+        'exam_ids.room_assignment_ids.invigilator_ids.first_name',
+        'exam_ids.room_assignment_ids.invigilator_ids.registration_number',
+        'exam_ids.room_assignment_ids.invigilator_ids.email', 'exam_ids.room_assignment_ids.invigilator_ids.user_id',
+    )
     def _compute_unvalidated_changes(self):
         for session in self:
             current = json.dumps(session._capture_planning(), sort_keys=True, ensure_ascii=False)
@@ -265,6 +280,11 @@ class ExamNotification(models.Model):
     internal_message_id = fields.Many2one('mail.message', string='Notification interne', readonly=True, ondelete='set null')
     queued_at = fields.Datetime(string='Date de création', default=fields.Datetime.now, readonly=True)
     sent_at = fields.Datetime(string='Date d’envoi', readonly=True)
+    last_known_status = fields.Selection(
+        [('missing', 'Email absent'), ('outgoing', 'En attente'), ('sent', 'Envoyé'),
+         ('exception', 'Échec'), ('cancel', 'Annulé')],
+        string='Dernier statut connu', default='missing', readonly=True, copy=False,
+    )
     status = fields.Selection([('missing', 'Email absent'), ('outgoing', 'En attente'), ('sent', 'Envoyé'),
                                ('exception', 'Échec'), ('cancel', 'Annulé')],
                               string='Statut email', compute='_compute_status', compute_sudo=True)
@@ -272,10 +292,10 @@ class ExamNotification(models.Model):
                                           'Une notification existe déjà pour cette révision.')
     _token_unique = models.Constraint('UNIQUE(access_token)', 'Le lien personnel doit être unique.')
 
-    @api.depends('mail_id', 'mail_id.state')
+    @api.depends('mail_id', 'mail_id.state', 'last_known_status')
     def _compute_status(self):
         for notification in self:
-            notification.status = notification.mail_id.state if notification.mail_id else 'missing'
+            notification.status = notification.mail_id.state if notification.mail_id else (notification.last_known_status or 'missing')
 
 
 class ExamNotificationPreview(models.TransientModel):
@@ -293,8 +313,21 @@ class ExamMailMail(models.Model):
 
     def write(self, vals):
         result = super().write(vals)
-        if vals.get('state') == 'sent':
-            self.env['exam.notification'].sudo().search([('mail_id', 'in', self.ids), ('sent_at', '=', False)]).write({
-                'sent_at': fields.Datetime.now(),
-            })
+        state = vals.get('state')
+        if state in ('outgoing', 'sent', 'exception', 'cancel'):
+            notifications = self.env['exam.notification'].sudo().search([('mail_id', 'in', self.ids)])
+            notifications.write({'last_known_status': state})
+            if state == 'sent':
+                notifications.filtered(lambda notification: not notification.sent_at).write({
+                    'sent_at': fields.Datetime.now(),
+                })
         return result
+
+    def unlink(self):
+        self.check_access('unlink')
+        notifications = self.env['exam.notification'].sudo().search([('mail_id', 'in', self.ids)])
+        for notification in notifications:
+            state = notification.mail_id.state
+            if state in ('outgoing', 'sent', 'exception', 'cancel'):
+                notification.last_known_status = state
+        return super().unlink()
