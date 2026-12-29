@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="planning_constraint_lock" model="exam.planning.lock">
+        <field name="name">Verrou des contraintes de planification</field>
+    </record>
+</odoo>

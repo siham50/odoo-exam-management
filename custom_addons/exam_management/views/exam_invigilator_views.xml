@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_exam_invigilator_list" model="ir.ui.view">
+        <field name="visibility">public</field>
+        <field name="name">exam.invigilator.list</field>
+        <field name="model">exam.invigilator</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/><field name="first_name"/><field name="registration_number"/>
+                <field name="email"/><field name="department"/><field name="invigilator_type"/>
+                <field name="active" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_exam_invigilator_form" model="ir.ui.view">
+        <field name="visibility">public</field>
+        <field name="name">exam.invigilator.form</field>
+        <field name="model">exam.invigilator</field>
+        <field name="arch" type="xml">
+            <form string="Intervenant">
+                <sheet>
+                    <widget name="web_ribbon" title="Archivé" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="name"/><field name="first_name"/><field name="registration_number"/>
+                            <field name="email" widget="email"/><field name="department"/>
+                        </group>
+                        <group>
+                            <field name="invigilator_type"/><field name="max_per_day"/><field name="max_per_period"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Indisponibilités">
+                            <field name="unavailability_ids" context="{'default_invigilator_id': id}">
+                                <list><field name="date_start"/><field name="date_end"/><field name="reason"/></list>
+                                <form><group><field name="date_start"/><field name="date_end"/><field name="reason"/></group></form>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_exam_invigilator_search" model="ir.ui.view">
+        <field name="visibility">public</field>
+        <field name="name">exam.invigilator.search</field>
+        <field name="model">exam.invigilator</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/><field name="first_name"/><field name="registration_number"/>
+                <field name="email"/><field name="department"/><field name="invigilator_type"/>
+                <filter name="active" string="Actifs" domain="[('active', '=', True)]"/>
+                <filter name="inactive" string="Inactifs" domain="[('active', '=', False)]"/>
+                <separator/>
+                <filter name="group_type" string="Type" context="{'group_by': 'invigilator_type'}"/>
+                <filter name="group_department" string="Département / Service" context="{'group_by': 'department'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_exam_invigilator" model="ir.actions.act_window">
+        <field name="name">Intervenants</field><field name="res_model">exam.invigilator</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="view_exam_invigilator_unavailability_list" model="ir.ui.view">
+        <field name="visibility">public</field>
+        <field name="name">exam.invigilator.unavailability.list</field><field name="model">exam.invigilator.unavailability</field>
+        <field name="arch" type="xml"><list>
+            <field name="invigilator_id"/><field name="date_start"/><field name="date_end"/><field name="reason"/>
+        </list></field>
+    </record>
+    <record id="view_exam_invigilator_unavailability_form" model="ir.ui.view">
+        <field name="visibility">public</field>
+        <field name="name">exam.invigilator.unavailability.form</field><field name="model">exam.invigilator.unavailability</field>
+        <field name="arch" type="xml"><form string="Indisponibilité"><sheet><group>
+            <field name="invigilator_id"/><field name="date_start"/><field name="date_end"/><field name="reason"/>
+        </group></sheet></form></field>
+    </record>
+    <record id="view_exam_invigilator_unavailability_search" model="ir.ui.view">
+        <field name="visibility">public</field>
+        <field name="name">exam.invigilator.unavailability.search</field><field name="model">exam.invigilator.unavailability</field>
+        <field name="arch" type="xml"><search>
+            <field name="invigilator_id"/><field name="reason"/>
+            <filter name="date_start" string="Début" date="date_start"/>
+            <filter name="date_end" string="Fin" date="date_end"/>
+            <separator/><filter name="group_invigilator" string="Intervenant" context="{'group_by': 'invigilator_id'}"/>
+        </search></field>
+    </record>
+    <record id="action_exam_invigilator_unavailability" model="ir.actions.act_window">
+        <field name="name">Indisponibilités</field><field name="res_model">exam.invigilator.unavailability</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

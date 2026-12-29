@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_exam_subject_list" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.subject.list</field><field name="model">exam.subject</field>
+        <field name="arch" type="xml"><list><field name="name"/><field name="code"/><field name="program"/><field name="level"/><field name="semester"/></list></field>
+    </record>
+    <record id="view_exam_subject_form" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.subject.form</field><field name="model">exam.subject</field>
+        <field name="arch" type="xml"><form string="Matière"><sheet><group><field name="name"/><field name="code"/><field name="program"/><field name="level"/><field name="semester"/></group></sheet></form></field>
+    </record>
+    <record id="view_exam_subject_search" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.subject.search</field><field name="model">exam.subject</field>
+        <field name="arch" type="xml"><search><field name="name"/><field name="code"/><field name="program"/><field name="level"/><field name="semester"/>
+            <filter name="group_program" string="Filière" context="{'group_by': 'program'}"/><filter name="group_level" string="Niveau" context="{'group_by': 'level'}"/><filter name="group_semester" string="Semestre" context="{'group_by': 'semester'}"/>
+        </search></field>
+    </record>
+    <record id="action_exam_subject" model="ir.actions.act_window"><field name="name">Matières</field><field name="res_model">exam.subject</field><field name="view_mode">list,form</field></record>
+
+    <record id="view_exam_group_list" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.group.list</field><field name="model">exam.group</field>
+        <field name="arch" type="xml"><list><field name="name"/><field name="code"/><field name="program"/><field name="level"/><field name="student_count"/></list></field>
+    </record>
+    <record id="view_exam_group_form" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.group.form</field><field name="model">exam.group</field>
+        <field name="arch" type="xml"><form string="Groupe"><sheet><group><field name="name"/><field name="code"/><field name="program"/><field name="level"/><field name="student_count"/></group></sheet></form></field>
+    </record>
+    <record id="view_exam_group_search" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.group.search</field><field name="model">exam.group</field>
+        <field name="arch" type="xml"><search><field name="name"/><field name="code"/><field name="program"/><field name="level"/>
+            <filter name="group_program" string="Filière" context="{'group_by': 'program'}"/><filter name="group_level" string="Niveau" context="{'group_by': 'level'}"/>
+        </search></field>
+    </record>
+    <record id="action_exam_group" model="ir.actions.act_window"><field name="name">Groupes</field><field name="res_model">exam.group</field><field name="view_mode">list,form</field></record>
+
+    <record id="view_exam_session_list" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.session.list</field><field name="model">exam.session</field>
+        <field name="arch" type="xml"><list><field name="name"/><field name="academic_year"/><field name="session_type"/><field name="semester"/><field name="date_start"/><field name="date_end"/><field name="state"/></list></field>
+    </record>
+    <record id="view_exam_session_form" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.session.form</field><field name="model">exam.session</field>
+        <field name="arch" type="xml"><form string="Session"><sheet><group><group><field name="name"/><field name="academic_year"/><field name="session_type"/><field name="semester"/></group>
+            <group><field name="date_start"/><field name="date_end"/><field name="state"/></group></group>
+            <notebook><page string="Créneaux"><field name="timeslot_ids"><list><field name="date"/><field name="hour_start" widget="float_time"/><field name="hour_end" widget="float_time"/></list></field></page>
+                <page string="Examens"><field name="exam_ids"><list><field name="name"/><field name="subject_id"/><field name="timeslot_id"/><field name="student_count"/></list></field></page></notebook>
+        </sheet></form></field>
+    </record>
+    <record id="view_exam_session_search" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.session.search</field><field name="model">exam.session</field>
+        <field name="arch" type="xml"><search><field name="name"/><field name="academic_year"/><field name="session_type"/><field name="semester"/>
+            <filter name="draft" string="Brouillon" domain="[('state', '=', 'draft')]"/><filter name="validated" string="Validées" domain="[('state', '=', 'validated')]"/>
+            <separator/><filter name="date_start" string="Début" date="date_start"/><separator/>
+            <filter name="group_year" string="Année universitaire" context="{'group_by': 'academic_year'}"/><filter name="group_type" string="Type" context="{'group_by': 'session_type'}"/><filter name="group_state" string="État" context="{'group_by': 'state'}"/>
+        </search></field>
+    </record>
+    <record id="action_exam_session" model="ir.actions.act_window"><field name="name">Sessions</field><field name="res_model">exam.session</field><field name="view_mode">list,form</field></record>
+
+    <record id="view_exam_timeslot_list" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.timeslot.list</field><field name="model">exam.timeslot</field>
+        <field name="arch" type="xml"><list><field name="session_id"/><field name="date"/><field name="hour_start" widget="float_time"/><field name="hour_end" widget="float_time"/></list></field>
+    </record>
+    <record id="view_exam_timeslot_form" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.timeslot.form</field><field name="model">exam.timeslot</field>
+        <field name="arch" type="xml"><form string="Créneau"><sheet><group><field name="session_id"/><field name="date"/><field name="hour_start" widget="float_time"/><field name="hour_end" widget="float_time"/></group></sheet></form></field>
+    </record>
+    <record id="view_exam_timeslot_search" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.timeslot.search</field><field name="model">exam.timeslot</field>
+        <field name="arch" type="xml"><search><field name="session_id"/><field name="date"/><filter name="date_filter" string="Date" date="date"/>
+            <separator/><filter name="group_session" string="Session" context="{'group_by': 'session_id'}"/><filter name="group_date" string="Date" context="{'group_by': 'date:day'}"/>
+        </search></field>
+    </record>
+    <record id="action_exam_timeslot" model="ir.actions.act_window"><field name="name">Créneaux</field><field name="res_model">exam.timeslot</field><field name="view_mode">list,form</field></record>
+
+    <record id="view_exam_exam_list" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.exam.list</field><field name="model">exam.exam</field>
+        <field name="arch" type="xml"><list><field name="name"/><field name="subject_id"/><field name="session_id"/><field name="program"/><field name="level"/><field name="semester"/><field name="exam_type"/><field name="duration_minutes"/><field name="student_count"/><field name="responsible_id"/><field name="timeslot_id"/></list></field>
+    </record>
+    <record id="view_exam_exam_form" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.exam.form</field><field name="model">exam.exam</field>
+        <field name="arch" type="xml"><form string="Examen"><sheet><group><group><field name="name"/><field name="subject_id"/><field name="session_id"/><field name="group_ids" widget="many2many_tags"/><field name="student_count"/></group>
+            <group><field name="program"/><field name="level"/><field name="semester"/><field name="exam_type"/><field name="duration_minutes"/><field name="responsible_id"/><field name="timeslot_id"/></group></group></sheet></form></field>
+    </record>
+    <record id="view_exam_exam_search" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.exam.search</field><field name="model">exam.exam</field>
+        <field name="arch" type="xml"><search><field name="name"/><field name="subject_id"/><field name="session_id"/><field name="group_ids"/><field name="program"/><field name="level"/><field name="semester"/><field name="responsible_id"/><field name="timeslot_id"/>
+            <filter name="normal" string="Normal" domain="[('exam_type', '=', 'normal')]"/><filter name="resit" string="Rattrapage" domain="[('exam_type', '=', 'resit')]"/><filter name="test" string="Contrôle" domain="[('exam_type', '=', 'test')]"/>
+            <separator/><filter name="without_slot" string="Sans créneau" domain="[('timeslot_id', '=', False)]"/>
+            <separator/><filter name="group_session" string="Session" context="{'group_by': 'session_id'}"/><filter name="group_subject" string="Matière" context="{'group_by': 'subject_id'}"/><filter name="group_type" string="Type" context="{'group_by': 'exam_type'}"/><filter name="group_program" string="Filière" context="{'group_by': 'program'}"/>
+        </search></field>
+    </record>
+    <record id="action_exam_exam" model="ir.actions.act_window"><field name="name">Examens</field><field name="res_model">exam.exam</field><field name="view_mode">list,form</field></record>
+</odoo>

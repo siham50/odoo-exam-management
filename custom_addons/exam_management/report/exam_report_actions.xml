@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_exam_landscape" model="report.paperformat">
+        <field name="name">Planning des examens - Paysage</field><field name="format">A4</field>
+        <field name="orientation">Landscape</field><field name="margin_top">35</field><field name="margin_bottom">20</field>
+        <field name="margin_left">8</field><field name="margin_right">8</field><field name="header_spacing">15</field><field name="dpi">90</field>
+    </record>
+    <record id="action_report_session_planning" model="ir.actions.report">
+        <field name="name">Planning global des examens</field><field name="model">exam.session</field>
+        <field name="report_type">qweb-pdf</field><field name="report_name">exam_management.report_session_planning</field>
+        <field name="paperformat_id" ref="paperformat_exam_landscape"/>
+        <field name="group_ids" eval="[(4, ref('exam_management.group_exam_manager'))]"/>
+    </record>
+    <record id="action_report_invigilator_planning" model="ir.actions.report">
+        <field name="name">Planning individuel de surveillance</field><field name="model">exam.invigilator</field>
+        <field name="report_type">qweb-pdf</field><field name="report_name">exam_management.report_invigilator_planning</field>
+        <field name="group_ids" eval="[(4, ref('exam_management.group_exam_user'))]"/>
+    </record>
+</odoo>

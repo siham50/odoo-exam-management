@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_exam_session_form_planning" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.session.form.planning</field>
+        <field name="model">exam.session</field><field name="inherit_id" ref="view_exam_session_form"/>
+        <field name="arch" type="xml"><xpath expr="//field[@name='date_end']" position="after"><field name="planning_timezone"/><field name="min_invigilators"/><field name="max_invigilators"/><field name="min_rest_minutes"/></xpath></field>
+    </record>
+    <record id="view_exam_exam_form_planning" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.exam.form.planning</field>
+        <field name="model">exam.exam</field><field name="inherit_id" ref="view_exam_exam_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <header><button name="action_check_planning" string="Vérifier la planification" type="object" groups="exam_management.group_exam_manager"/></header>
+            </xpath>
+            <xpath expr="//field[@name='timeslot_id']" position="after">
+                <field name="planning_state"/><field name="total_room_capacity"/><field name="allocated_student_count"/>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <notebook><page string="Affectations des salles">
+                    <p>La planification est complète lorsque tous les étudiants sont répartis dans des salles suffisamment grandes et que chaque salle respecte le nombre de surveillants de la session.</p>
+                    <field name="room_assignment_ids">
+                        <list editable="bottom"><field name="room_id"/><field name="room_capacity"/><field name="student_count"/><field name="invigilator_ids" widget="many2many_tags"/></list>
+                        <form string="Affectation de salle"><group><field name="room_id"/><field name="room_capacity"/><field name="student_count"/><field name="invigilator_ids" widget="many2many_tags"/></group></form>
+                    </field>
+                </page></notebook>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_exam_room_form_planning" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.room.form.planning</field>
+        <field name="model">exam.room</field><field name="inherit_id" ref="view_exam_room_form"/>
+        <field name="arch" type="xml"><xpath expr="//notebook" position="inside">
+            <page string="Examens affectés"><field name="exam_assignment_ids" readonly="1">
+                <list><field name="exam_id"/><field name="session_id"/><field name="timeslot_id"/><field name="student_count"/><field name="invigilator_ids" widget="many2many_tags"/></list>
+            </field></page>
+        </xpath></field>
+    </record>
+    <record id="view_exam_invigilator_form_planning" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.invigilator.form.planning</field>
+        <field name="model">exam.invigilator</field><field name="inherit_id" ref="view_exam_invigilator_form"/>
+        <field name="arch" type="xml"><xpath expr="//notebook" position="inside">
+            <page string="Surveillances affectées"><field name="surveillance_assignment_ids" readonly="1">
+                <list><field name="exam_id"/><field name="session_id"/><field name="timeslot_id"/><field name="room_id"/><field name="student_count"/></list>
+            </field></page>
+        </xpath></field>
+    </record>
+    <record id="view_exam_planning_list" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.exam.planning.list</field><field name="model">exam.exam</field>
+        <field name="arch" type="xml"><list>
+            <field name="name"/><field name="session_id"/><field name="timeslot_id"/><field name="planning_state"/>
+            <field name="student_count"/><field name="allocated_student_count"/><field name="total_room_capacity"/>
+        </list></field>
+    </record>
+    <record id="view_exam_planning_calendar" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.exam.planning.calendar</field><field name="model">exam.exam</field>
+        <field name="arch" type="xml"><calendar string="Planification des examens" date_start="planning_start" date_stop="planning_end" color="session_id" mode="week" quick_create="false" create="false" edit="false">
+            <field name="name"/><field name="session_id"/><field name="timeslot_id"/><field name="planning_state"/>
+        </calendar></field>
+    </record>
+    <record id="view_exam_planning_search" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.exam.planning.search</field><field name="model">exam.exam</field>
+        <field name="arch" type="xml"><search>
+            <field name="name"/><field name="session_id"/><field name="timeslot_id"/><field name="subject_id"/>
+            <filter name="planned" string="Planifiés" domain="[('planning_state', '=', 'planned')]"/>
+            <filter name="unplanned" string="Non planifiés" domain="[('planning_state', '=', 'unplanned')]"/>
+            <separator/><filter name="group_session" string="Session" context="{'group_by': 'session_id'}"/>
+            <filter name="group_state" string="Planification" context="{'group_by': 'planning_state'}"/>
+        </search></field>
+    </record>
+    <record id="action_exam_planning" model="ir.actions.act_window">
+        <field name="name">Planification</field><field name="res_model">exam.exam</field>
+        <field name="view_mode">list,calendar,form</field><field name="view_id" ref="view_exam_planning_list"/>
+        <field name="search_view_id" ref="view_exam_planning_search"/>
+    </record>
+</odoo>

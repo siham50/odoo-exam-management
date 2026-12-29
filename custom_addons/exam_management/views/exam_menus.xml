@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_exam_management_root" name="Gestion des examens" sequence="10" groups="exam_management.group_exam_user" web_icon="exam_management,static/description/icon.png"/>
+    <menuitem id="menu_exam_rooms" name="Salles" parent="menu_exam_management_root" sequence="10"/>
+    <menuitem id="menu_exam_room_list" name="Salles" parent="menu_exam_rooms" action="action_exam_room" sequence="10"/>
+    <menuitem id="menu_exam_room_unavailability" name="Indisponibilités" parent="menu_exam_rooms" action="action_exam_room_unavailability" sequence="20"/>
+    <menuitem id="menu_exam_room_availability" name="Disponibilités par période" parent="menu_exam_rooms" action="action_exam_room_availability" sequence="30"/>
+    <menuitem id="menu_exam_invigilators" name="Intervenants" parent="menu_exam_management_root" sequence="20"/>
+    <menuitem id="menu_exam_invigilator_list" name="Intervenants" parent="menu_exam_invigilators" action="action_exam_invigilator" sequence="10"/>
+    <menuitem id="menu_exam_invigilator_unavailability" name="Indisponibilités" parent="menu_exam_invigilators" action="action_exam_invigilator_unavailability" sequence="20"/>
+    <menuitem id="menu_exam_invigilator_availability" name="Disponibilités par période" parent="menu_exam_invigilators" action="action_exam_invigilator_availability" sequence="30"/>
+    <menuitem id="menu_exam_subject" name="Matières" parent="menu_exam_management_root" action="action_exam_subject" sequence="30"/>
+    <menuitem id="menu_exam_group" name="Groupes" parent="menu_exam_management_root" action="action_exam_group" sequence="40"/>
+    <menuitem id="menu_exam_session" name="Sessions" parent="menu_exam_management_root" action="action_exam_session" sequence="50"/>
+    <menuitem id="menu_exam_timeslot" name="Créneaux" parent="menu_exam_management_root" action="action_exam_timeslot" sequence="60"/>
+    <menuitem id="menu_exam_exam" name="Examens" parent="menu_exam_management_root" action="action_exam_exam" sequence="70"/>
+    <menuitem id="menu_exam_planning" name="Planification" parent="menu_exam_management_root" action="action_exam_planning" sequence="80"/>
+    <menuitem id="menu_exam_my_calendar" name="Mes surveillances" parent="menu_exam_management_root" action="action_exam_my_calendar" sequence="85"/>
+    <menuitem id="menu_exam_notifications" name="Historique des notifications" parent="menu_exam_management_root" action="action_exam_notification" sequence="90" groups="exam_management.group_exam_manager"/>
+</odoo>
