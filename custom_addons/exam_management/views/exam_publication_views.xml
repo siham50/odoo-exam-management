@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_exam_session_form_publication" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.session.form.publication</field>
+        <field name="model">exam.session</field><field name="inherit_id" ref="view_exam_session_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='state']" position="attributes"><attribute name="readonly">1</attribute></xpath>
+            <xpath expr="//field[@name='state']" position="after"><field name="instructions"/><field name="has_unvalidated_changes" groups="exam_management.group_exam_manager"/></xpath>
+        </field>
+    </record>
+    <record id="view_exam_invigilator_form_user" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.invigilator.form.user</field>
+        <field name="model">exam.invigilator</field><field name="inherit_id" ref="view_exam_invigilator_form"/>
+        <field name="arch" type="xml"><xpath expr="//field[@name='email']" position="after"><field name="user_id"/></xpath></field>
+    </record>
+    <record id="view_exam_session_search_published" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.session.search.published</field>
+        <field name="model">exam.session</field><field name="inherit_id" ref="view_exam_session_search"/>
+        <field name="arch" type="xml"><xpath expr="//filter[@name='validated']" position="after"><filter name="published" string="Publiées" domain="[('state', '=', 'published')]"/></xpath></field>
+    </record>
+    <record id="view_exam_notification_list" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.notification.list</field><field name="model">exam.notification</field>
+        <field name="arch" type="xml"><list create="false" edit="false" delete="false"><field name="session_id"/><field name="revision"/><field name="recipient_name"/><field name="email"/><field name="queued_at"/><field name="sent_at"/><field name="status"/><field name="internal_message_id" optional="hide"/></list></field>
+    </record>
+    <record id="view_exam_notification_form" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.notification.form</field><field name="model">exam.notification</field>
+        <field name="arch" type="xml"><form string="Notification" create="false" edit="false" delete="false"><sheet>
+            <group><field name="session_id"/><field name="revision"/><field name="recipient_name"/><field name="email"/><field name="queued_at"/><field name="sent_at"/><field name="status"/><field name="mail_id"/><field name="internal_message_id"/></group><field name="body_html"/>
+        </sheet></form></field>
+    </record>
+    <record id="view_exam_notification_search" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.notification.search</field><field name="model">exam.notification</field>
+        <field name="arch" type="xml"><search><field name="session_id"/><field name="invigilator_id"/><field name="email"/><filter name="group_session" string="Session" context="{'group_by': 'session_id'}"/></search></field>
+    </record>
+    <record id="action_exam_notification" model="ir.actions.act_window">
+        <field name="name">Historique des notifications</field><field name="res_model">exam.notification</field><field name="view_mode">list,form</field>
+    </record>
+    <record id="view_exam_notification_preview_list" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.notification.preview.list</field><field name="model">exam.notification.preview</field>
+        <field name="arch" type="xml"><list create="false" edit="false" delete="false"><field name="recipient_name"/><field name="email"/><field name="session_id"/></list></field>
+    </record>
+    <record id="view_exam_notification_preview_form" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.notification.preview.form</field><field name="model">exam.notification.preview</field>
+        <field name="arch" type="xml"><form string="Aperçu sans envoi" create="false" edit="false" delete="false"><sheet>
+            <p>Le lien affiché est un exemple ; le lien personnel sera créé à la publication.</p>
+            <group><field name="session_id"/><field name="recipient_name"/><field name="email"/></group><field name="body_html"/>
+        </sheet></form></field>
+    </record>
+</odoo>

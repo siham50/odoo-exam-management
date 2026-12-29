@@ -1,0 +1,189 @@
+from unittest.mock import patch
+
+from werkzeug.exceptions import NotFound
+
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tests import TransactionCase
+
+from ..controllers import exam_planning
+
+
+class TestExamPublication(TransactionCase):
+    def setUp(self):
+        super().setUp()
+        self.env['ir.config_parameter'].sudo().set_str('web.base.url', 'https://examens.example.org')
+        self.manager = self.env['res.users'].create({
+            'name': 'Responsable publication', 'login': 'publication_manager_test',
+            'group_ids': [(6, 0, [self.env.ref('exam_management.group_exam_manager').id])],
+        })
+        self.reader = self.env['res.users'].create({
+            'name': 'Lecteur publication', 'login': 'publication_reader_test',
+            'group_ids': [(6, 0, [self.env.ref('exam_management.group_exam_user').id])],
+        })
+        self.session = self.env['exam.session'].create({
+            'name': 'Session publication', 'academic_year': '2029-2030', 'session_type': 'normal',
+            'semester': 'S1', 'date_start': '2030-01-01', 'date_end': '2030-01-31',
+            'planning_timezone': 'UTC', 'instructions': 'Présence 30 minutes avant.',
+        })
+        subject = self.env['exam.subject'].create({
+            'name': 'Matière', 'code': 'PUB-MAT', 'program': 'F', 'level': 'L1', 'semester': 'S1',
+        })
+        group = self.env['exam.group'].create({
+            'name': 'Groupe', 'code': 'PUB-GRP', 'program': 'F', 'level': 'L1', 'student_count': 30,
+        })
+        self.inv1 = self.env['exam.invigilator'].create({
+            'name': 'Alami', 'first_name': 'Salma', 'registration_number': 'PUB-I1',
+            'email': 'salma@example.org', 'user_id': self.reader.id,
+            'invigilator_type': 'permanent_teacher', 'max_per_day': 2, 'max_per_period': 5,
+        })
+        self.inv2 = self.inv1.copy({'registration_number': 'PUB-I2', 'email': 'autre@example.org', 'user_id': False})
+        self.room1 = self.env['exam.room'].create({'name': 'Salle A', 'code': 'PUB-A', 'capacity': 20})
+        self.room2 = self.env['exam.room'].create({'name': 'Salle B', 'code': 'PUB-B', 'capacity': 20})
+        self.slot = self.env['exam.timeslot'].create({
+            'session_id': self.session.id, 'date': '2030-01-10', 'hour_start': 9, 'hour_end': 11,
+        })
+        self.exam = self.env['exam.exam'].create({
+            'name': 'Épreuve', 'subject_id': subject.id, 'session_id': self.session.id,
+            'group_ids': [(6, 0, group.ids)], 'program': 'F', 'level': 'L1', 'semester': 'S1',
+            'duration_minutes': 90, 'responsible_id': self.inv1.id, 'exam_type': 'normal',
+            'timeslot_id': self.slot.id,
+        })
+        self.lines = self.env['exam.room.assignment'].create([
+            {'exam_id': self.exam.id, 'room_id': self.room1.id, 'student_count': 15,
+             'invigilator_ids': [(6, 0, self.inv1.ids)]},
+            {'exam_id': self.exam.id, 'room_id': self.room2.id, 'student_count': 15,
+             'invigilator_ids': [(6, 0, self.inv2.ids)]},
+        ])
+
+    def _publish(self):
+        session = self.session.with_user(self.manager)
+        session.action_validate_planning()
+        session.action_publish_planning()
+
+    def test_permissions_and_incomplete_planning(self):
+        with self.assertRaises(AccessError):
+            self.session.with_user(self.reader).action_validate_planning()
+        with self.assertRaises(AccessError):
+            self.session.write({'state': 'published'})
+        self.lines[0].student_count = 14
+        with self.assertRaises(ValidationError):
+            self.session.with_user(self.manager).action_validate_planning()
+
+    def test_preview_and_publish_queues_once(self):
+        before = self.env['mail.mail'].sudo().search_count([])
+        action = self.session.with_user(self.manager).action_preview_notifications()
+        previews = self.env['exam.notification.preview'].sudo().search(action['domain'])
+        self.assertEqual(len(previews), 2)
+        self.assertIn('Présence 30 minutes avant.', previews[0].body_html)
+        self.assertEqual(self.env['mail.mail'].sudo().search_count([]), before)
+        self._publish()
+        history = self.env['exam.notification'].sudo().search([('session_id', '=', self.session.id)])
+        self.assertEqual(len(history), 2)
+        self.assertEqual(set(history.mapped('status')), {'outgoing'})
+        self.assertTrue(history.filtered(lambda item: item.invigilator_id == self.inv1).internal_message_id)
+        self.assertIn('2030-01-10', history[0].body_html)
+        with self.assertRaises(UserError):
+            self.session.with_user(self.manager).action_publish_planning()
+        self.session.with_user(self.manager).action_validate_planning()
+        self.session.with_user(self.manager).action_publish_planning()
+        self.assertEqual(self.env['exam.notification'].sudo().search_count([('session_id', '=', self.session.id)]), 2)
+
+    def test_revalidation_only_notifies_affected(self):
+        self._publish()
+        self.room1.name = 'Salle modifiée'
+        self.session.with_user(self.manager).action_validate_planning()
+        self.slot.hour_end = 11.5
+        with self.assertRaises(UserError):
+            self.session.with_user(self.manager).action_publish_planning()
+        self.slot.hour_end = 11
+        self.session.with_user(self.manager).action_validate_planning()
+        self.session.with_user(self.manager).action_publish_planning()
+        history = self.env['exam.notification'].sudo().search([('session_id', '=', self.session.id)])
+        affected = history.filtered(lambda item: item.invigilator_id == self.inv1).sorted('id')
+        self.assertEqual(len(affected), 2)
+        self.assertEqual(affected[0].status, 'cancel')
+        self.assertEqual(affected[1].status, 'outgoing')
+        self.assertEqual(len(history.filtered(lambda item: item.invigilator_id == self.inv2)), 1)
+
+    def test_removed_invigilator_receives_cancellation(self):
+        self._publish()
+        self.room1.capacity = 40
+        self.lines[0].student_count = 30
+        self.lines[1].unlink()
+        self._publish()
+        history = self.env['exam.notification'].sudo().search([('session_id', '=', self.session.id)])
+        self.assertEqual(len(history.filtered(lambda item: item.invigilator_id == self.inv1)), 1)
+        removed = history.filtered(lambda item: item.invigilator_id == self.inv2).sorted('id')
+        self.assertEqual(len(removed), 2)
+        self.assertIn('plus de surveillance', removed[-1].body_html)
+
+    def test_https_required_before_publishing(self):
+        self.session.with_user(self.manager).action_validate_planning()
+        for url in ('http://examens.example.org', 'http://localhost.example.org',
+                    'http://localhost@examens.example.org', 'http://localhost:invalid'):
+            with self.subTest(url=url):
+                self.env['ir.config_parameter'].sudo().set_str('web.base.url', url)
+                with self.assertRaises(UserError), self.cr.savepoint():
+                    self.session.with_user(self.manager).action_publish_planning()
+        self.assertFalse(self.env['exam.notification'].sudo().search([('session_id', '=', self.session.id)]))
+
+    def _check_local_http_publication(self, url):
+        self.env['ir.config_parameter'].sudo().set_str('web.base.url', url)
+        self.session.with_user(self.manager).action_validate_planning()
+        self.session.with_user(self.manager).action_publish_planning()
+        notifications = self.env['exam.notification'].sudo().search([('session_id', '=', self.session.id)])
+        self.assertEqual(len(notifications), 2)
+        self.assertTrue(all(url + '/exam/planning/' in item.body_html for item in notifications))
+
+    def test_localhost_http_allowed(self):
+        self._check_local_http_publication('http://localhost:8069')
+
+    def test_loopback_http_allowed(self):
+        self._check_local_http_publication('http://127.0.0.1:8069')
+
+    def test_missing_email_blocks_publication(self):
+        self.inv2.email = False
+        self.session.with_user(self.manager).action_validate_planning()
+        with self.assertRaises(UserError), self.cr.savepoint():
+            self.session.with_user(self.manager).action_publish_planning()
+        self.assertFalse(self.env['exam.notification'].sudo().search([('session_id', '=', self.session.id)]))
+
+    def test_sent_status_records_date(self):
+        self._publish()
+        notification = self.env['exam.notification'].sudo().search([
+            ('session_id', '=', self.session.id), ('invigilator_id', '=', self.inv1.id),
+        ], limit=1)
+        notification.mail_id.sudo().write({'state': 'sent'})
+        self.assertEqual(notification.status, 'sent')
+        self.assertTrue(notification.sent_at)
+
+    def test_secret_link_only_allows_latest_notification(self):
+        self._publish()
+        history = self.env['exam.notification'].sudo().search([
+            ('session_id', '=', self.session.id), ('invigilator_id', '=', self.inv1.id),
+        ], limit=1)
+        old_token = history.access_token
+
+        class FakeRequest:
+            env = self.env
+
+            @staticmethod
+            def make_response(body, headers):
+                return body, dict(headers)
+
+        with patch.object(exam_planning, 'request', FakeRequest()):
+            controller = exam_planning.ExamPlanningController()
+            body, headers = controller.individual_planning(old_token)
+            self.assertIn('Salle A', body)
+            self.assertNotIn('Salle B', body)
+            self.assertEqual(headers['Cache-Control'], 'no-store, private')
+            with self.assertRaises(NotFound):
+                controller.individual_planning('lien-invalide')
+            self.room1.name = 'Nouvelle salle'
+            self._publish()
+            with self.assertRaises(NotFound):
+                controller.individual_planning(old_token)
+            latest = self.env['exam.notification'].sudo().search([
+                ('session_id', '=', self.session.id), ('invigilator_id', '=', self.inv1.id),
+            ], order='id desc', limit=1)
+            self.assertIn('Nouvelle salle', controller.individual_planning(latest.access_token)[0])

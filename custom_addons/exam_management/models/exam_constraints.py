@@ -138,12 +138,16 @@ class ExamConstraints(models.Model):
 
     def write(self, vals):
         relevant = {'timeslot_id', 'session_id', 'group_ids', 'duration_minutes', 'required_room_type'} & vals.keys()
-        if relevant:
+        if relevant or {'name', 'subject_id', 'exam_type', 'program', 'level', 'semester', 'responsible_id'} & vals.keys():
             self.env['exam.planning.lock']._serialize()
         result = super().write(vals)
         if relevant:
             self._check_business_constraints()
         return result
+
+    def unlink(self):
+        self.env['exam.planning.lock']._serialize()
+        return super().unlink()
 
 
 class ExamRoomAssignmentConstraints(models.Model):
@@ -162,6 +166,10 @@ class ExamRoomAssignmentConstraints(models.Model):
         result = super().write(vals)
         (exams | self.mapped('exam_id'))._check_business_constraints()
         return result
+
+    def unlink(self):
+        self.env['exam.planning.lock']._serialize()
+        return super().unlink()
 
 
 class ExamTimeslotConstraints(models.Model):
@@ -182,7 +190,7 @@ class ExamRoomConstraints(models.Model):
 
     def write(self, vals):
         relevant = {'capacity', 'state', 'room_type'} & vals.keys()
-        if relevant:
+        if relevant or 'name' in vals:
             self.env['exam.planning.lock']._serialize()
         result = super().write(vals)
         if relevant:
@@ -195,13 +203,22 @@ class ExamInvigilatorConstraints(models.Model):
 
     def write(self, vals):
         relevant = {'active', 'max_per_day', 'max_per_period', 'surveillance_assignment_ids'} & vals.keys()
-        if relevant:
+        if relevant or {'name', 'first_name', 'registration_number', 'email', 'user_id'} & vals.keys():
             self.env['exam.planning.lock']._serialize()
         exams = self.sudo().with_context(active_test=False).mapped('surveillance_assignment_ids.exam_id')
         result = super().write(vals)
         if relevant:
             (exams | self.sudo().with_context(active_test=False).mapped('surveillance_assignment_ids.exam_id'))._check_business_constraints()
         return result
+
+
+class ExamGroupPublicationLock(models.Model):
+    _inherit = 'exam.group'
+
+    def write(self, vals):
+        if 'student_count' in vals:
+            self.env['exam.planning.lock']._serialize()
+        return super().write(vals)
 
 
 class ExamRoomUnavailabilityConstraints(models.Model):

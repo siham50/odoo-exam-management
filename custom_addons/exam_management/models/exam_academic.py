@@ -48,8 +48,8 @@ class ExamSession(models.Model):
     date_start = fields.Date(string='Date de début', required=True)
     date_end = fields.Date(string='Date de fin', required=True)
     state = fields.Selection(
-        [('draft', 'Brouillon'), ('validated', 'Validé')],
-        string='État', required=True, default='draft',
+        [('draft', 'Brouillon'), ('validated', 'Validé'), ('published', 'Publié')],
+        string='État', required=True, default='draft', copy=False,
     )
     timeslot_ids = fields.One2many('exam.timeslot', 'session_id', string='Créneaux')
     exam_ids = fields.One2many('exam.exam', 'session_id', string='Examens')
