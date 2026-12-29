@@ -1,4 +1,4 @@
-# Gestion des examens — Odoo 20 Community
+# Gestion des examens avec Odoo 20 Community
 
 Application Odoo de préparation et de suivi des examens : référentiel pédagogique, ressources, planification, contrôle des contraintes, publication et rapports. Le dépôt contient uniquement le module personnalisé `exam_management` ; Odoo et PostgreSQL sont installés séparément.
 
