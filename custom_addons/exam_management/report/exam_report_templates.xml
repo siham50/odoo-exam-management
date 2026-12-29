@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="report_session_planning" model="ir.ui.view">
+        <field name="name">exam_management.report_session_planning</field>
+        <field name="key">exam_management.report_session_planning</field>
+        <field name="type">qweb</field><field name="visibility">public</field>
+        <field name="arch" type="xml">
+            <t t-name="exam_management.report_session_planning">
+                <t t-call="web.html_container">
+                    <t t-foreach="docs" t-as="doc">
+                        <t t-set="o" t-value="doc"/>
+                        <t t-call="web.external_layout">
+                            <div class="page">
+                                <h2>Planning global des examens</h2>
+                                <p><em>Ce document reflète le planning courant, qui peut différer de la dernière publication.</em></p>
+                                <h3><span t-field="doc.name"/></h3>
+                                <p><strong>Année universitaire :</strong> <span t-field="doc.academic_year"/>
+                                    <span> | </span><strong>Semestre :</strong> <span t-field="doc.semester"/>
+                                    <span> | </span><strong>État :</strong> <span t-field="doc.state"/></p>
+                                <p><strong>Période :</strong> <span t-field="doc.date_start"/> au <span t-field="doc.date_end"/>
+                                    <span> | </span><strong>Fuseau horaire :</strong> <span t-field="doc.planning_timezone"/></p>
+                                <table class="table table-sm table-bordered" style="width:100%; font-size:9px; table-layout:fixed;">
+                                    <thead style="display:table-header-group; background-color:#e8edf3;"><tr>
+                                        <th>Date</th><th>Horaire</th><th>Épreuve / matière</th><th>Salle</th><th>Groupes</th><th>Affectés / total</th><th>Surveillants</th>
+                                    </tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="rows[doc.id]" t-as="row" style="page-break-inside:avoid;">
+                                            <td><span t-out="row['date']"/></td><td><span t-out="row['hours']"/></td>
+                                            <td><strong t-out="row['exam']"/><br/><span t-out="row['subject']"/></td>
+                                            <td><span t-out="row['room']"/></td><td><span t-out="row['groups']"/></td>
+                                            <td><span t-out="row['count']"/> / <span t-out="row['total']"/></td><td><span t-out="row['invigilators']"/></td>
+                                        </tr>
+                                        <tr t-if="not rows[doc.id]"><td colspan="7">Aucun examen dans cette session.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </t>
+                    </t>
+                </t>
+            </t>
+        </field>
+    </record>
+    <record id="report_invigilator_planning" model="ir.ui.view">
+        <field name="name">exam_management.report_invigilator_planning</field>
+        <field name="key">exam_management.report_invigilator_planning</field>
+        <field name="type">qweb</field><field name="visibility">public</field>
+        <field name="arch" type="xml">
+            <t t-name="exam_management.report_invigilator_planning">
+                <t t-call="web.html_container">
+                    <t t-foreach="docs" t-as="doc">
+                        <t t-set="o" t-value="doc"/>
+                        <t t-call="web.external_layout">
+                            <div class="page">
+                                <h2>Planning individuel de surveillance</h2>
+                                <p><em>Ce document reflète le planning courant, qui peut différer de la dernière publication.</em></p>
+                                <p><strong>Intervenant :</strong> <span t-field="doc.display_name"/></p>
+                                <p t-if="not schedules[doc.id]">Aucune surveillance affectée.</p>
+                                <t t-foreach="schedules[doc.id]" t-as="section">
+                                    <t t-set="session" t-value="section['session']"/>
+                                    <h3><span t-field="session.name"/></h3>
+                                    <p><strong>Année :</strong> <span t-field="session.academic_year"/>
+                                        <span> | </span><strong>État :</strong> <span t-field="session.state"/>
+                                        <span> | </span><strong>Fuseau :</strong> <span t-field="session.planning_timezone"/></p>
+                                    <table class="table table-sm table-bordered" style="width:100%; font-size:9px; table-layout:fixed;">
+                                        <thead style="display:table-header-group; background-color:#e8edf3;"><tr>
+                                            <th>Date</th><th>Horaire</th><th>Épreuve / matière</th><th>Salle</th><th>Groupes</th><th>Affectés / total</th><th>Surveillants</th>
+                                        </tr></thead>
+                                        <tbody><tr t-foreach="section['rows']" t-as="row" style="page-break-inside:avoid;">
+                                            <td><span t-out="row['date']"/></td><td><span t-out="row['hours']"/></td>
+                                            <td><strong t-out="row['exam']"/><br/><span t-out="row['subject']"/></td>
+                                            <td><span t-out="row['room']"/></td><td><span t-out="row['groups']"/></td>
+                                            <td><span t-out="row['count']"/> / <span t-out="row['total']"/></td><td><span t-out="row['invigilators']"/></td>
+                                        </tr></tbody>
+                                    </table>
+                                    <div t-if="session.instructions" style="page-break-inside:avoid;">
+                                        <strong>Consignes de surveillance</strong>
+                                        <p style="white-space:pre-wrap;"><span t-field="session.instructions"/></p>
+                                    </div>
+                                </t>
+                            </div>
+                        </t>
+                    </t>
+                </t>
+            </t>
+        </field>
+    </record>
+</odoo>

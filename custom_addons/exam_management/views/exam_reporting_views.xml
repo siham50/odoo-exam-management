@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_exam_session_form_report" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.session.form.report</field>
+        <field name="model">exam.session</field><field name="inherit_id" ref="view_exam_session_form"/>
+        <field name="arch" type="xml"><xpath expr="//sheet" position="inside">
+            <div class="oe_button_box" name="exam_report_buttons">
+                <button name="action_print_session_planning" type="object" string="Imprimer le planning global" class="oe_stat_button" icon="fa-print" groups="exam_management.group_exam_manager"/>
+            </div>
+        </xpath></field>
+    </record>
+    <record id="view_exam_invigilator_form_report" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.invigilator.form.report</field>
+        <field name="model">exam.invigilator</field><field name="inherit_id" ref="view_exam_invigilator_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before"><header>
+                <button name="action_print_individual_planning" type="object" string="Imprimer le planning individuel" groups="exam_management.group_exam_user" invisible="not can_view_individual"/>
+                <button name="action_open_individual_calendar" type="object" string="Calendrier individuel" groups="exam_management.group_exam_user" invisible="not can_view_individual"/>
+            </header></xpath>
+            <xpath expr="//sheet" position="inside"><field name="can_view_individual" invisible="1"/></xpath>
+        </field>
+    </record>
+    <record id="view_exam_planning_search_resources" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.exam.planning.search.resources</field>
+        <field name="model">exam.exam</field><field name="inherit_id" ref="view_exam_planning_search"/>
+        <field name="arch" type="xml"><xpath expr="//field[@name='subject_id']" position="after">
+            <field name="search_room_id"/><field name="search_invigilator_id"/><field name="group_ids"/>
+            <filter name="planning_date" string="Date" date="planning_start"/>
+        </xpath></field>
+    </record>
+    <record id="view_exam_individual_calendar" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.individual.calendar.calendar</field>
+        <field name="model">exam.individual.calendar</field>
+        <field name="arch" type="xml"><calendar string="Surveillances individuelles" date_start="date_start" date_stop="date_end" mode="week" color="session_id" create="false" edit="false" quick_create="false">
+            <field name="exam_id"/><field name="session_id"/><field name="room_id"/><field name="invigilator_id"/><field name="student_count"/>
+        </calendar></field>
+    </record>
+    <record id="view_exam_individual_calendar_list" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.individual.calendar.list</field>
+        <field name="model">exam.individual.calendar</field>
+        <field name="arch" type="xml"><list create="false" edit="false" delete="false">
+            <field name="date_start"/><field name="date_end"/><field name="exam_id"/><field name="session_id"/><field name="room_id"/><field name="invigilator_id"/><field name="student_count"/>
+        </list></field>
+    </record>
+    <record id="view_exam_individual_calendar_form" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.individual.calendar.form</field>
+        <field name="model">exam.individual.calendar</field>
+        <field name="arch" type="xml"><form string="Surveillance" create="false" edit="false" delete="false"><sheet><group>
+            <field name="invigilator_id"/><field name="exam_id"/><field name="session_id"/><field name="room_id"/><field name="date_start"/><field name="date_end"/><field name="student_count"/>
+        </group></sheet></form></field>
+    </record>
+    <record id="view_exam_individual_calendar_search" model="ir.ui.view">
+        <field name="visibility">public</field><field name="name">exam.individual.calendar.search</field>
+        <field name="model">exam.individual.calendar</field>
+        <field name="arch" type="xml"><search><field name="invigilator_id"/><field name="exam_id"/><field name="session_id"/><field name="room_id"/>
+            <filter name="date_filter" string="Date" date="date_start"/><separator/>
+            <filter name="group_session" string="Session" context="{'group_by': 'session_id'}"/><filter name="group_room" string="Salle" context="{'group_by': 'room_id'}"/>
+        </search></field>
+    </record>
+    <record id="action_exam_individual_calendar" model="ir.actions.act_window">
+        <field name="name">Calendrier individuel</field><field name="res_model">exam.individual.calendar</field>
+        <field name="view_mode">calendar,list,form</field><field name="view_id" ref="view_exam_individual_calendar"/>
+        <field name="search_view_id" ref="view_exam_individual_calendar_search"/>
+    </record>
+    <record id="action_exam_my_calendar" model="ir.actions.act_window">
+        <field name="name">Mes surveillances</field><field name="res_model">exam.individual.calendar</field>
+        <field name="view_mode">calendar,list,form</field><field name="view_id" ref="view_exam_individual_calendar"/>
+        <field name="search_view_id" ref="view_exam_individual_calendar_search"/>
+        <field name="domain">[('invigilator_id.user_id', '=', uid)]</field>
+    </record>
+</odoo>

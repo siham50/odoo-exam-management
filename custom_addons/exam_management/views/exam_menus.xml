@@ -15,5 +15,6 @@
     <menuitem id="menu_exam_timeslot" name="Créneaux" parent="menu_exam_management_root" action="action_exam_timeslot" sequence="60"/>
     <menuitem id="menu_exam_exam" name="Examens" parent="menu_exam_management_root" action="action_exam_exam" sequence="70"/>
     <menuitem id="menu_exam_planning" name="Planification" parent="menu_exam_management_root" action="action_exam_planning" sequence="80"/>
+    <menuitem id="menu_exam_my_calendar" name="Mes surveillances" parent="menu_exam_management_root" action="action_exam_my_calendar" sequence="85"/>
     <menuitem id="menu_exam_notifications" name="Historique des notifications" parent="menu_exam_management_root" action="action_exam_notification" sequence="90" groups="exam_management.group_exam_manager"/>
 </odoo>

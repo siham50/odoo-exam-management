@@ -4,7 +4,7 @@
     'summary': 'Gestion des examens',
     'description': """Application de gestion des examens.""",
     'category': 'Education',
-    'depends': ['base', 'website', 'mail'],
+    'depends': ['base', 'web', 'website', 'mail'],
     'data': [
         'security/exam_constraint_data.xml',
         'security/exam_security.xml',
@@ -15,6 +15,9 @@
         'views/exam_academic_views.xml',
         'views/exam_planning_views.xml',
         'views/exam_publication_views.xml',
+        'report/exam_report_templates.xml',
+        'report/exam_report_actions.xml',
+        'views/exam_reporting_views.xml',
         'wizard/exam_room_availability_views.xml',
         'wizard/exam_invigilator_availability_views.xml',
         'wizard/exam_generate_planning_views.xml',
