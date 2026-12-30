@@ -89,6 +89,50 @@ class TestExamReporting(TransactionCase):
         self.assertIn(self.exam, self.env['exam.exam'].search([('search_invigilator_id', '=', self.inv1.id)]))
         self.assertIn(self.exam, self.env['exam.exam'].search([('group_ids', 'in', self.group.ids)]))
 
+    def test_invigilator_role_is_restricted_to_own_schedule(self):
+        role = self.env.ref('exam_management.group_exam_invigilator')
+        user = self.env['res.users'].create({
+            'name': 'Surveillant limité', 'login': 'restricted_invigilator',
+            'group_ids': [(6, 0, role.ids)],
+        })
+        self.inv1.user_id = user
+        self.assertFalse(user.has_group('exam_management.group_exam_user'))
+        visible = self.env['ir.ui.menu'].with_user(user)._visible_menu_ids()
+        for xml_id in ('menu_exam_invigilator_planning', 'menu_exam_invigilator_my_calendar'):
+            self.assertIn(self.env.ref('exam_management.' + xml_id).id, visible)
+        for xml_id in ('menu_exam_exam', 'menu_exam_session', 'menu_exam_rooms', 'menu_exam_invigilators',
+                       'menu_exam_notifications', 'menu_exam_planning', 'menu_exam_my_calendar'):
+            self.assertNotIn(self.env.ref('exam_management.' + xml_id).id, visible)
+        global_planning = self.env['exam.global.planning'].with_user(user)
+        self.assertIn(self.exam.id, global_planning.search([]).ids)
+        self.assertEqual(global_planning.browse(self.exam.id).rooms, 'Salle A, Salle B')
+        own = self.env['exam.individual.calendar'].with_user(user).search([])
+        self.assertEqual(len(own), 1)
+        self.assertEqual(own.room_label, 'Salle A')
+        self.assertTrue(own.read(['display_name', 'exam_label', 'session_label', 'room_label']))
+        other = self.env['exam.individual.calendar'].sudo().search([('invigilator_id', '=', self.inv2.id)], limit=1)
+        with self.assertRaises(AccessError):
+            other.with_user(user).read(['room_label'])
+        for model in ('exam.exam', 'exam.session', 'exam.room', 'exam.invigilator', 'exam.room.assignment'):
+            with self.subTest(model=model), self.assertRaises(AccessError):
+                self.env[model].with_user(user).search([])
+        with self.assertRaises(AccessError):
+            global_planning.browse(self.exam.id).write({'name': 'Modifié'})
+        with self.assertRaises(AccessError):
+            own.unlink()
+        for method in ('action_validate_planning', 'action_publish_planning', 'action_preview_notifications', 'action_open_generate_planning'):
+            with self.subTest(method=method), self.assertRaises(AccessError):
+                getattr(self.session.with_user(user), method)()
+        self.assertTrue(own.action_print_my_planning())
+        reports = self.env['ir.actions.report'].with_user(user)
+        html, _kind = reports._render_qweb_html('exam_management.report_invigilator_planning', self.inv1.ids)
+        self.assertIn('Salle A', html.decode())
+        self.assertNotIn('Salle B', html.decode())
+        with self.assertRaises(AccessError):
+            reports._render_qweb_html('exam_management.report_invigilator_planning', self.inv2.ids)
+        with self.assertRaises(AccessError):
+            reports._render_qweb_html('exam_management.report_invigilator_planning', (self.inv1 | self.inv2).ids)
+
 
 class TestExamReportingPDF(HttpCase, TestExamReporting):
     def test_render_global_and_individual_pdfs(self):

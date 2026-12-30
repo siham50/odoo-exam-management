@@ -1,5 +1,5 @@
 from odoo import api, fields, models, tools
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 
 
 def _rows_for_exam(exam, invigilator=None):
@@ -104,6 +104,20 @@ class ExamIndividualCalendar(models.Model):
     date_start = fields.Datetime(string='Début', readonly=True)
     date_end = fields.Datetime(string='Fin', readonly=True)
     student_count = fields.Integer(string='Effectif affecté', readonly=True)
+    exam_label = fields.Char(related='exam_id.name', string='Examen', compute_sudo=True)
+    session_label = fields.Char(related='session_id.name', string='Session', compute_sudo=True)
+    room_label = fields.Char(related='room_id.name', string='Salle', compute_sudo=True)
+
+    @api.model
+    def action_print_my_planning(self):
+        if not self.env.user.has_group('exam_management.group_exam_invigilator'):
+            raise AccessError('Cette action est réservée aux surveillants.')
+        invigilators = self.env['exam.invigilator'].sudo().with_context(active_test=False).search([
+            ('user_id', '=', self.env.uid),
+        ])
+        if not invigilators:
+            raise UserError('Aucun intervenant ne correspond à votre utilisateur Odoo.')
+        return self.env.ref('exam_management.action_report_invigilator_planning').report_action(invigilators)
 
     def init(self):
         # The association table may be created later during a fresh installation.
@@ -152,8 +166,14 @@ class ReportExamInvigilatorPlanning(models.AbstractModel):
 
     @api.model
     def _get_report_values(self, docids, data=None):
-        docs = self.env['exam.invigilator'].browse(docids).exists()
-        docs._check_individual_access()
+        if (self.env.user.has_group('exam_management.group_exam_invigilator')
+                and not self.env.user.has_group('exam_management.group_exam_user')):
+            docs = self.env['exam.invigilator'].sudo().with_context(active_test=False).browse(docids).exists()
+            if any(doc.user_id.id != self.env.uid for doc in docs):
+                raise AccessError('Vous ne pouvez consulter que votre propre planning individuel.')
+        else:
+            docs = self.env['exam.invigilator'].browse(docids).exists()
+            docs._check_individual_access()
         schedules = {}
         for invigilator in docs:
             assignments = invigilator.surveillance_assignment_ids
@@ -166,3 +186,35 @@ class ReportExamInvigilatorPlanning(models.AbstractModel):
                 grouped.append({'session': session, 'rows': [row for exam in exams for row in _rows_for_exam(exam, invigilator)]})
             schedules[invigilator.id] = grouped
         return {'doc_ids': docs.ids, 'doc_model': 'exam.invigilator', 'docs': docs, 'schedules': schedules}
+
+
+class ExamGlobalPlanning(models.Model):
+    _name = 'exam.global.planning'
+    _description = 'Planning global en lecture seule'
+    _auto = False
+    _order = 'planning_start, id'
+
+    name = fields.Char(string='Épreuve', readonly=True)
+    subject = fields.Char(string='Matière', readonly=True)
+    session = fields.Char(string='Session', readonly=True)
+    rooms = fields.Char(string='Salles', readonly=True)
+    planning_start = fields.Datetime(string='Début', readonly=True)
+    planning_end = fields.Datetime(string='Fin', readonly=True)
+
+    def init(self):
+        self.env.registry.post_init(self._create_global_view)
+
+    def _create_global_view(self):
+        tools.drop_view_if_exists(self.env.cr, self._table)
+        self.env.cr.execute('''
+            CREATE VIEW exam_global_planning AS
+            SELECT e.id, e.name, s.name AS subject, session.name AS session,
+                   e.planning_start, e.planning_end,
+                   (SELECT string_agg(room.name, ', ' ORDER BY room.name)
+                      FROM exam_room_assignment assignment
+                      JOIN exam_room room ON room.id = assignment.room_id
+                     WHERE assignment.exam_id = e.id) AS rooms
+              FROM exam_exam e
+              JOIN exam_subject s ON s.id = e.subject_id
+              JOIN exam_session session ON session.id = e.session_id
+        ''')
