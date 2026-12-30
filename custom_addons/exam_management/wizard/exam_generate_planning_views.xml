@@ -12,6 +12,7 @@
                     <button name="action_validate_planning" type="object" string="Valider le planning" groups="exam_management.group_exam_manager"/>
                     <button name="action_publish_planning" type="object" string="Publier le planning" groups="exam_management.group_exam_manager" invisible="state != 'validated'" confirm="Publier le planning validé et mettre les notifications concernées en file d’attente ?"/>
                     <button name="action_preview_notifications" type="object" string="Prévisualiser les emails" groups="exam_management.group_exam_manager"/>
+                    <button name="action_print_session_planning" type="object" string="Imprimer le planning global" groups="exam_management.group_exam_manager"/>
                 </header>
             </xpath>
         </field>
