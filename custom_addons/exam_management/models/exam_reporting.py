@@ -108,10 +108,10 @@ class ExamIndividualCalendar(models.Model):
     session_label = fields.Char(related='session_id.name', string='Session', compute_sudo=True)
     room_label = fields.Char(related='room_id.name', string='Salle', compute_sudo=True)
 
-    @api.model
     def action_print_my_planning(self):
-        if not self.env.user.has_group('exam_management.group_exam_invigilator'):
-            raise AccessError('Cette action est réservée aux surveillants.')
+        if not (self.env.user.has_group('exam_management.group_exam_invigilator')
+                or self.env.user.has_group('exam_management.group_exam_user')):
+            raise AccessError('Cette action est réservée aux utilisateurs de la gestion des examens.')
         invigilators = self.env['exam.invigilator'].sudo().with_context(active_test=False).search([
             ('user_id', '=', self.env.uid),
         ])
