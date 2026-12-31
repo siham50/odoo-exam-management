@@ -90,9 +90,7 @@ depuis l'interface Odoo :
 - Accès au planning individuel par lien secret.
 - Vérification des menus et des droits d'accès selon les profils utilisateurs.
 
-Une suite de tests automatisés est également disponible dans
-le dossier `tests/`. Son exécution est facultative et doit être
-réalisée sur une base de test isolée.
+Une suite de tests automatisés est disponible dans le dossier `tests/`. Elle doit être exécutée sur une base de test isolée. Elle n'a pas été exécutée lors de la validation finale locale.
 
 La réception réelle des notifications par email a été vérifiée sur une adresse de test valide. La suite de tests automatisés n'a pas été exécutée lors de la validation finale locale.
 
