@@ -109,6 +109,41 @@ class TestExamReporting(TransactionCase):
         self.assertIn(self.exam, self.env['exam.exam'].search([('search_invigilator_id', '=', self.inv1.id)]))
         self.assertIn(self.exam, self.env['exam.exam'].search([('group_ids', 'in', self.group.ids)]))
 
+    def test_invigilator_menu_opens_own_calendar_and_handles_empty_results(self):
+        role = self.env.ref('exam_management.group_exam_invigilator')
+        users = self.env['res.users'].create([
+            {'name': 'Surveillant calendrier', 'login': 'calendar_invigilator', 'group_ids': [(6, 0, role.ids)]},
+            {'name': 'Surveillant sans affectation', 'login': 'calendar_empty', 'group_ids': [(6, 0, role.ids)]},
+        ])
+        self.inv1.user_id = users[0]
+        self.env['exam.invigilator'].create({
+            'name': 'Sans affectation', 'first_name': 'Samira', 'registration_number': 'REPORT-I3',
+            'user_id': users[1].id, 'invigilator_type': 'permanent_teacher',
+            'max_per_day': 2, 'max_per_period': 5,
+        })
+        menu = self.env.ref('exam_management.menu_exam_invigilator_my_calendar')
+        action = self.env.ref('exam_management.action_exam_invigilator_my_calendar')
+        calendar_view = self.env.ref('exam_management.view_exam_my_surveillance_calendar')
+        self.assertEqual(menu.parent_id, self.env.ref('exam_management.menu_exam_management_root'))
+        self.assertEqual(menu.action, action)
+        self.assertEqual(action.target, 'current')
+        self.assertEqual(action.res_model, 'exam.individual.calendar')
+        self.assertEqual(tuple(action.views[0]), (calendar_view.id, 'calendar'))
+        self.assertEqual([mode for _view_id, mode in action.views], ['calendar', 'list', 'form'])
+        self.assertEqual(action.domain, "[('invigilator_id.user_id', '=', uid)]")
+        Calendar = self.env['exam.individual.calendar']
+        Calendar.with_user(users[0]).get_views([
+            (calendar_view.id, 'calendar'), (action.search_view_id.id, 'search'),
+        ])
+        fields = ['display_name', 'date_start', 'date_end', 'exam_label', 'session_label', 'room_label', 'student_count']
+        own = Calendar.with_user(users[0]).search_read([], fields)
+        self.assertEqual(len(own), 1)
+        self.assertEqual(own[0]['room_label'], 'Salle A')
+        self.assertFalse(Calendar.with_user(users[1]).search_read([], fields))
+        other = Calendar.sudo().search([('invigilator_id', '=', self.inv2.id)], limit=1)
+        with self.assertRaises(AccessError):
+            other.with_user(users[0]).read(fields)
+
     def test_invigilator_role_is_restricted_to_own_schedule(self):
         role = self.env.ref('exam_management.group_exam_invigilator')
         user = self.env['res.users'].create({
@@ -121,9 +156,15 @@ class TestExamReporting(TransactionCase):
         for xml_id in ('menu_exam_invigilator_planning', 'menu_exam_invigilator_my_calendar'):
             self.assertIn(self.env.ref('exam_management.' + xml_id).id, visible)
         for xml_id in ('menu_exam_exam', 'menu_exam_session', 'menu_exam_rooms', 'menu_exam_invigilators',
+                       'menu_exam_invigilator_list', 'menu_exam_invigilator_unavailability', 'menu_exam_invigilator_availability',
                        'menu_exam_notifications', 'menu_exam_planning', 'menu_exam_my_calendar'):
             self.assertNotIn(self.env.ref('exam_management.' + xml_id).id, visible)
         global_planning = self.env['exam.global.planning'].with_user(user)
+        global_planning.get_views([
+            (self.env.ref('exam_management.view_exam_global_planning_list').id, 'list'),
+            (self.env.ref('exam_management.view_exam_global_planning_calendar').id, 'calendar'),
+            (self.env.ref('exam_management.view_exam_global_planning_search').id, 'search'),
+        ])
         self.assertIn(self.exam.id, global_planning.search([]).ids)
         self.assertEqual(global_planning.browse(self.exam.id).rooms, 'Salle A, Salle B')
         own = self.env['exam.individual.calendar'].with_user(user).search([])
@@ -133,9 +174,27 @@ class TestExamReporting(TransactionCase):
         other = self.env['exam.individual.calendar'].sudo().search([('invigilator_id', '=', self.inv2.id)], limit=1)
         with self.assertRaises(AccessError):
             other.with_user(user).read(['room_label'])
-        for model in ('exam.exam', 'exam.session', 'exam.room', 'exam.invigilator', 'exam.room.assignment'):
+        for model in ('exam.exam', 'exam.session', 'exam.room', 'exam.room.assignment'):
             with self.subTest(model=model), self.assertRaises(AccessError):
                 self.env[model].with_user(user).search([])
+        invigilators = self.env['exam.invigilator'].with_user(user)
+        self.assertEqual(invigilators.search([]), self.inv1.with_user(user))
+        self.assertEqual(self.inv1.with_user(user).read(['name'])[0]['name'], self.inv1.name)
+        with self.assertRaises(AccessError):
+            self.inv2.with_user(user).read(['name'])
+        for operation in ('create', 'write', 'unlink'):
+            with self.subTest(operation=operation), self.assertRaises(AccessError), self.cr.savepoint():
+                if operation == 'create':
+                    invigilators.create({'name': 'Interdit'})
+                elif operation == 'write':
+                    self.inv1.with_user(user).write({'name': 'Interdit'})
+                else:
+                    self.inv1.with_user(user).unlink()
+        self.assertIn(self.inv2.id, self.env['exam.invigilator'].with_user(self.manager).search([]).ids)
+        self.assertIn(self.inv2.id, self.env['exam.invigilator'].with_user(self.user1).search([]).ids)
+        self.inv2.with_user(self.manager).write({'department': 'Service des examens'})
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            self.inv2.with_user(self.user1).write({'department': 'Interdit'})
         with self.assertRaises(AccessError):
             global_planning.browse(self.exam.id).write({'name': 'Modifié'})
         with self.assertRaises(AccessError):
