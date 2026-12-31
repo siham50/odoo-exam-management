@@ -7,15 +7,26 @@
     </record>
     <record id="view_exam_exam_form_planning" model="ir.ui.view">
         <field name="visibility">public</field><field name="name">exam.exam.form.planning</field>
-        <field name="model">exam.exam</field><field name="inherit_id" ref="view_exam_exam_form"/>
+        <field name="model">exam.exam</field><field name="inherit_id" eval="False"/>
+        <field name="mode">primary</field><field name="priority">99</field>
         <field name="arch" type="xml">
-            <xpath expr="//sheet" position="before">
+            <form string="Planification de l'examen" create="false" delete="false" duplicate="false">
                 <header><button name="action_check_planning" string="Vérifier la planification" type="object" groups="exam_management.group_exam_manager"/></header>
-            </xpath>
-            <xpath expr="//field[@name='timeslot_id']" position="after">
-                <field name="planning_state"/><field name="total_room_capacity"/><field name="allocated_student_count"/>
-            </xpath>
-            <xpath expr="//sheet" position="inside">
+                <sheet>
+                <group string="Épreuve"><group>
+                    <field name="name" readonly="1"/><field name="subject_id" readonly="1"/>
+                    <field name="session_id" readonly="1"/><field name="group_ids" widget="many2many_tags" readonly="1"/>
+                    <field name="student_count" readonly="1"/><field name="responsible_id" readonly="1"/>
+                </group><group>
+                    <field name="program" readonly="1"/><field name="level" readonly="1"/>
+                    <field name="semester" readonly="1"/><field name="exam_type" readonly="1"/>
+                    <field name="duration_minutes" readonly="1"/><field name="required_room_type" readonly="1"/>
+                </group></group>
+                <group string="Planification"><group>
+                    <field name="timeslot_id"/><field name="planning_state" readonly="1"/>
+                </group><group>
+                    <field name="total_room_capacity" readonly="1"/><field name="allocated_student_count" readonly="1"/>
+                </group></group>
                 <notebook><page string="Affectations des salles">
                     <p>La planification est complète lorsque tous les étudiants sont répartis dans des salles suffisamment grandes et que chaque salle respecte le nombre de surveillants de la session.</p>
                     <field name="room_assignment_ids">
@@ -23,7 +34,8 @@
                         <form string="Affectation de salle"><group><field name="room_id"/><field name="room_capacity"/><field name="student_count"/><field name="invigilator_ids" widget="many2many_tags"/></group></form>
                     </field>
                 </page></notebook>
-            </xpath>
+                </sheet>
+            </form>
         </field>
     </record>
     <record id="view_exam_room_form_planning" model="ir.ui.view">
@@ -46,14 +58,14 @@
     </record>
     <record id="view_exam_planning_list" model="ir.ui.view">
         <field name="visibility">public</field><field name="name">exam.exam.planning.list</field><field name="model">exam.exam</field>
-        <field name="arch" type="xml"><list>
+        <field name="arch" type="xml"><list create="false" delete="false">
             <field name="name"/><field name="session_id"/><field name="timeslot_id"/><field name="planning_state"/>
             <field name="student_count"/><field name="allocated_student_count"/><field name="total_room_capacity"/>
         </list></field>
     </record>
     <record id="view_exam_planning_calendar" model="ir.ui.view">
         <field name="visibility">public</field><field name="name">exam.exam.planning.calendar</field><field name="model">exam.exam</field>
-        <field name="arch" type="xml"><calendar string="Planification des examens" date_start="planning_start" date_stop="planning_end" color="session_id" mode="week" quick_create="false" create="false" edit="false">
+        <field name="arch" type="xml"><calendar string="Planification des examens" date_start="planning_start" date_stop="planning_end" color="session_id" mode="week" quick_create="false" create="false" edit="false" delete="false">
             <field name="name"/><field name="session_id"/><field name="timeslot_id"/><field name="planning_state"/>
         </calendar></field>
     </record>
@@ -71,5 +83,17 @@
         <field name="name">Planification</field><field name="res_model">exam.exam</field>
         <field name="view_mode">list,calendar,form</field><field name="view_id" ref="view_exam_planning_list"/>
         <field name="search_view_id" ref="view_exam_planning_search"/>
+    </record>
+    <record id="action_exam_planning_list_view" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/><field name="view_mode">list</field>
+        <field name="view_id" ref="view_exam_planning_list"/><field name="act_window_id" ref="action_exam_planning"/>
+    </record>
+    <record id="action_exam_planning_calendar_view" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/><field name="view_mode">calendar</field>
+        <field name="view_id" ref="view_exam_planning_calendar"/><field name="act_window_id" ref="action_exam_planning"/>
+    </record>
+    <record id="action_exam_planning_form_view" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/><field name="view_mode">form</field>
+        <field name="view_id" ref="view_exam_exam_form_planning"/><field name="act_window_id" ref="action_exam_planning"/>
     </record>
 </odoo>

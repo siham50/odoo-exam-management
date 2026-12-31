@@ -6,6 +6,7 @@ access_exam_room_unavailability_manager,exam.room.unavailability responsable,exa
 access_exam_room_availability_user,exam.room.availability consultation,exam.room.availability,exam_management.group_exam_user,crud,
 access_exam_invigilator_user,exam.invigilator consultation,exam.invigilator,exam_management.group_exam_user,r,
 access_exam_invigilator_manager,exam.invigilator responsable,exam.invigilator,exam_management.group_exam_manager,crud,
+access_exam_invigilator_self,exam.invigilator surveillant,exam.invigilator,exam_management.group_exam_invigilator,r,"[('user_id', '=', user.id)]"
 access_exam_invigilator_unavailability_user,exam.invigilator.unavailability consultation,exam.invigilator.unavailability,exam_management.group_exam_user,r,
 access_exam_invigilator_unavailability_manager,exam.invigilator.unavailability responsable,exam.invigilator.unavailability,exam_management.group_exam_manager,crud,
 access_exam_invigilator_availability_user,exam.invigilator.availability consultation,exam.invigilator.availability,exam_management.group_exam_user,crud,
@@ -28,3 +29,5 @@ access_exam_notification_manager,exam.notification responsable,exam.notification
 access_exam_notification_preview_manager,exam.notification.preview responsable,exam.notification.preview,exam_management.group_exam_manager,crud,
 access_exam_individual_calendar_user,exam.individual.calendar personnel,exam.individual.calendar,exam_management.group_exam_user,r,"[('invigilator_id.user_id', '=', user.id)]"
 access_exam_individual_calendar_manager,exam.individual.calendar responsable,exam.individual.calendar,exam_management.group_exam_manager,r,
+access_exam_invigilator_calendar,exam.invigilator.calendar surveillant,exam.invigilator.calendar,exam_management.group_exam_invigilator,r,"[('owner_user_id', '=', user.id)]"
+access_exam_global_planning_invigilator,exam.global.planning surveillant,exam.global.planning,exam_management.group_exam_invigilator,r,

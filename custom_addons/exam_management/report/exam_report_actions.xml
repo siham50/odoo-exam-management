@@ -14,6 +14,6 @@
     <record id="action_report_invigilator_planning" model="ir.actions.report">
         <field name="name">Planning individuel de surveillance</field><field name="model">exam.invigilator</field>
         <field name="report_type">qweb-pdf</field><field name="report_name">exam_management.report_invigilator_planning</field>
-        <field name="group_ids" eval="[(4, ref('exam_management.group_exam_user'))]"/>
+        <field name="group_ids" eval="[(4, ref('exam_management.group_exam_user')), (4, ref('exam_management.group_exam_invigilator'))]"/>
     </record>
 </odoo>

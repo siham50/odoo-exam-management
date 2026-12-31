@@ -1,4 +1,5 @@
-from unittest.mock import patch
+from functools import partial
+from unittest.mock import MagicMock, patch
 
 from werkzeug.exceptions import NotFound
 from werkzeug.wrappers import Response
@@ -7,6 +8,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import HttpCase, TransactionCase
 
 from ..controllers import exam_planning
+from ..models import exam_publication
 
 
 class TestExamPublication(TransactionCase):
@@ -89,6 +91,58 @@ class TestExamPublication(TransactionCase):
         self.session.with_user(self.manager).action_publish_planning()
         self.assertEqual(self.env['exam.notification'].sudo().search_count([('session_id', '=', self.session.id)]), 2)
 
+    def test_only_new_mails_are_scheduled_after_publication(self):
+        callbacks = self.env.cr.postcommit._funcs
+        with patch.object(exam_publication, '_send_publication_emails') as send:
+            self.session.with_user(self.manager).action_preview_notifications()
+            self.assertFalse([fn for fn in callbacks if isinstance(fn, partial) and fn.func is send])
+            self._publish()
+            self.assertFalse(send.called)
+            pending = [fn for fn in callbacks if isinstance(fn, partial) and fn.func is send]
+            self.assertEqual(len(pending), 1)
+            mails = self.env['exam.notification'].sudo().search([('session_id', '=', self.session.id)]).mapped('mail_id')
+            self.assertEqual(set(pending[0].args[1]), set(mails.ids))
+            pending[0]()
+            send.assert_called_once_with(self.env.registry, pending[0].args[1])
+            callbacks.remove(pending[0])
+            self.room1.name = 'Salle modifiée'
+            self._publish()
+            pending = [fn for fn in callbacks if isinstance(fn, partial) and fn.func is send]
+            self.assertEqual(len(pending), 1)
+            new = self.env['exam.notification'].sudo().search([
+                ('session_id', '=', self.session.id), ('revision', '=', 2),
+            ])
+            self.assertEqual(len(new), 1)
+            self.assertEqual(pending[0].args[1], (new.mail_id.id,))
+            callbacks.remove(pending[0])
+            self._publish()
+            self.assertFalse([fn for fn in callbacks if isinstance(fn, partial) and fn.func is send])
+
+    def test_postcommit_worker_skips_locked_mail_and_isolates_failures(self):
+        registry = MagicMock()
+        cursor = registry.cursor.return_value.__enter__.return_value
+        cursor.fetchone.side_effect = [(1,), (2,), None]
+        env = MagicMock()
+        mail = env.__getitem__.return_value.browse.return_value
+        mail.send.side_effect = [RuntimeError('erreur simulée'), None]
+        with patch.object(exam_publication.api, 'Environment', return_value=env), \
+                self.assertLogs(exam_publication._logger, level='ERROR'):
+            exam_publication._send_publication_emails(registry, (1, 2, 3))
+        self.assertEqual(registry.cursor.call_count, 3)
+        self.assertEqual(mail.send.call_count, 2)
+        self.assertTrue(all('FOR UPDATE SKIP LOCKED' in call.args[0] for call in cursor.execute.call_args_list))
+
+    def test_smtp_failure_is_recorded_without_reverting_publication(self):
+        self._publish()
+        notification = self.env['exam.notification'].sudo().search([
+            ('session_id', '=', self.session.id), ('invigilator_id', '=', self.inv1.id),
+        ], limit=1)
+        with patch.object(type(self.env['ir.mail_server']), '_connect__', side_effect=RuntimeError('SMTP indisponible')):
+            notification.mail_id.sudo().send(raise_exception=False)
+        self.assertEqual(self.session.state, 'published')
+        self.assertEqual(notification.status, 'exception')
+        self.assertFalse(notification.sent_at)
+
     def test_revalidation_only_notifies_affected(self):
         self._publish()
         self.assertFalse(self.session.with_user(self.manager).has_unvalidated_changes)
@@ -120,6 +174,17 @@ class TestExamPublication(TransactionCase):
         removed = history.filtered(lambda item: item.invigilator_id == self.inv2).sorted('id')
         self.assertEqual(len(removed), 2)
         self.assertIn('plus de surveillance', removed[-1].body_html)
+        class FakeRequest:
+            env = self.env
+
+            @staticmethod
+            def make_response(body, headers):
+                return Response(body, headers=headers)
+
+        with patch.object(exam_planning, 'request', FakeRequest()):
+            page = exam_planning.ExamPlanningController().individual_planning(removed[-1].access_token)
+            self.assertIn('aucune surveillance affectée', page.get_data(as_text=True))
+            self.assertNotIn('Salle A', page.get_data(as_text=True))
 
     def test_https_required_before_publishing(self):
         self.session.with_user(self.manager).action_validate_planning()
@@ -197,7 +262,21 @@ class TestExamPublication(TransactionCase):
             body, headers = response.get_data(as_text=True), response.headers
             self.assertIn('Salle A', body)
             self.assertNotIn('Salle B', body)
+            self.assertIn('Matière', body)
+            self.assertIn('Télécharger le PDF', body)
+            self.assertNotIn('Consulter mon planning individuel', body)
             self.assertEqual(headers['Cache-Control'], 'no-store, private')
+            self.exam.subject_id.name = 'Matière modifiée'
+            self.assertIn('Matière', controller.individual_planning(old_token).get_data(as_text=True))
+            self.assertNotIn('Matière modifiée', controller.individual_planning(old_token).get_data(as_text=True))
+            with patch.object(type(self.env['ir.actions.report']), '_run_pdf_engine_without_processing', return_value=b'%PDF-test') as render_pdf:
+                pdf = controller.individual_planning_pdf(old_token)
+                self.assertEqual(pdf.data, b'%PDF-test')
+                pdf_html = render_pdf.call_args.args[1][0]
+                self.assertIn('Matière', pdf_html)
+                self.assertNotIn('Matière modifiée', pdf_html)
+                self.assertIn('Salle A', pdf_html)
+                self.assertNotIn('Salle B', pdf_html)
             with self.assertRaises(NotFound):
                 controller.individual_planning('lien-invalide')
             self.room1.name = 'Nouvelle salle'
@@ -221,8 +300,17 @@ class TestExamPublicationHTTP(HttpCase, TestExamPublication):
         self.assertEqual(response.status_code, 200)
         self.assertIn('Salle A', response.text)
         self.assertNotIn('Salle B', response.text)
+        self.assertIn('Matière', response.text)
+        self.assertIn('Télécharger le PDF', response.text)
+        self.assertNotIn('Consulter mon planning individuel', response.text)
         self.assertIn('no-store', response.headers.get('Cache-Control', ''))
         self.assertEqual(self.url_open('/exam/planning/lien-invalide').status_code, 404)
+        self.assertEqual(self.url_open('/exam/planning/lien-invalide/pdf').status_code, 404)
+        pdf = self.url_open('/exam/planning/' + old_token + '/pdf')
+        self.assertEqual(pdf.status_code, 200)
+        self.assertEqual(pdf.headers.get('Content-Type'), 'application/pdf')
+        self.assertTrue(pdf.content.startswith(b'%PDF-'))
+        self.assertIn('no-store', pdf.headers.get('Cache-Control', ''))
         self.room1.name = 'Salle modifiée'
         self.session.with_user(self.manager).action_validate_planning()
         still_published = self.url_open('/exam/planning/' + old_token)
@@ -231,6 +319,7 @@ class TestExamPublicationHTTP(HttpCase, TestExamPublication):
         self.assertNotIn('Salle modifiée', still_published.text)
         self.session.with_user(self.manager).action_publish_planning()
         self.assertEqual(self.url_open('/exam/planning/' + old_token).status_code, 404)
+        self.assertEqual(self.url_open('/exam/planning/' + old_token + '/pdf').status_code, 404)
         latest = self.env['exam.notification'].sudo().search([
             ('session_id', '=', self.session.id), ('invigilator_id', '=', self.inv1.id),
         ], order='id desc', limit=1)

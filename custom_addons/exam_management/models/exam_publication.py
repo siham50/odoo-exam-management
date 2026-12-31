@@ -1,12 +1,32 @@
 import json
+import logging
 import secrets
+from functools import partial
 from urllib.parse import urlsplit
 
 from markupsafe import Markup, escape
 
-from odoo import api, fields, models
+from odoo import SUPERUSER_ID, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import email_normalize
+
+
+_logger = logging.getLogger(__name__)
+
+
+def _send_publication_emails(registry, mail_ids):
+    """Send only committed publication mails, independently and at most once concurrently."""
+    for mail_id in mail_ids:
+        try:
+            with registry.cursor() as cr:
+                # The scheduler or a later publication may already be processing this mail.
+                cr.execute("SELECT id FROM mail_mail WHERE id = %s AND state = 'outgoing' FOR UPDATE SKIP LOCKED", [mail_id])
+                if cr.fetchone():
+                    env = api.Environment(cr, SUPERUSER_ID, {})
+                    env['mail.mail'].browse(mail_id).send(raise_exception=False)
+        except Exception:
+            # The publication is already committed; leave unexpected failures for the queue.
+            _logger.exception('Échec du traitement immédiat de la notification email %s', mail_id)
 
 
 class ExamInvigilatorUser(models.Model):
@@ -194,6 +214,7 @@ class ExamSessionPublication(models.Model):
 
     def action_publish_planning(self):
         self._require_manager()
+        new_mail_ids = []
         for session in self:
             self.env['exam.planning.lock']._serialize()
             if session.state != 'validated' or not session.validated_snapshot:
@@ -246,6 +267,7 @@ class ExamSessionPublication(models.Model):
                                   'body_html': record.body_html},
                 )
                 record.mail_id = mail_id
+                new_mail_ids.append(mail_id)
                 if recipient.get('user_id'):
                     user = self.env['res.users'].sudo().browse(recipient['user_id']).exists()
                     if user and user.active and user.partner_id:
@@ -258,9 +280,16 @@ class ExamSessionPublication(models.Model):
                             'notification_type': 'inbox', 'notification_status': 'sent',
                         })
                         record.internal_message_id = message.id
+            # Keep display labels in the published snapshot without changing validation semantics.
+            subjects = {exam.id: exam.subject_id.name for exam in session.exam_ids}
+            for exam_data in current['exams']:
+                exam_data['subject_name'] = subjects.get(exam_data['id']) or ''
+            published = json.dumps(current, sort_keys=True, ensure_ascii=False)
             super(ExamSessionPublication, session).write({
-                'state': 'published', 'published_snapshot': serialized, 'publication_revision': revision,
+                'state': 'published', 'published_snapshot': published, 'publication_revision': revision,
             })
+        if new_mail_ids:
+            self.env.cr.postcommit.add(partial(_send_publication_emails, self.env.registry, tuple(new_mail_ids)))
         return True
 
 
