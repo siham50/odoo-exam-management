@@ -21,16 +21,26 @@
                                     <span> | </span><strong>Fuseau horaire :</strong> <span t-field="doc.planning_timezone"/></p>
                                 <table class="table table-sm table-bordered" style="width:100%; font-size:9px; table-layout:fixed;">
                                     <thead style="display:table-header-group; background-color:#e8edf3;"><tr>
-                                        <th>Date</th><th>Horaire</th><th>Épreuve / matière</th><th>Salle</th><th>Groupes</th><th>Affectés / total</th><th>Surveillants</th>
+                                        <th>Date</th><th>Horaire</th><th>Épreuve / matière</th><th>Salles</th><th>Groupes</th><th>Affectés par salle / total</th><th>Surveillants par salle</th>
                                     </tr></thead>
                                     <tbody>
-                                        <tr t-foreach="rows[doc.id]" t-as="row" style="page-break-inside:avoid;">
-                                            <td><span t-out="row['date']"/></td><td><span t-out="row['hours']"/></td>
-                                            <td><strong t-out="row['exam']"/><br/><span t-out="row['subject']"/></td>
-                                            <td><span t-out="row['room']"/></td><td><span t-out="row['groups']"/></td>
-                                            <td><span t-out="row['count']"/> / <span t-out="row['total']"/></td><td><span t-out="row['invigilators']"/></td>
+                                        <tr t-foreach="doc.exam_ids.sorted(key=lambda exam: (str(exam.timeslot_id.date or '9999-12-31'), exam.timeslot_id.hour_start if exam.timeslot_id else 0, exam.id))" t-as="exam" style="page-break-inside:avoid;">
+                                            <t t-set="assignments" t-value="exam.room_assignment_ids.sorted(key=lambda line: (line.room_id.name or '', line.id))"/>
+                                            <td><span t-out="exam.timeslot_id.date.strftime('%d/%m/%Y') if exam.timeslot_id else 'Non planifié'"/></td>
+                                            <td><span t-out="'%s–%s' % (doc._hour(exam.timeslot_id.hour_start), doc._hour(exam.timeslot_id.hour_end)) if exam.timeslot_id else '—'"/></td>
+                                            <td><strong t-out="exam.name"/><br/><span t-out="exam.subject_id.name"/></td>
+                                            <td><div t-foreach="assignments" t-as="assignment"><span t-out="assignment.room_id.name"/></div><span t-if="not assignments">Non affectée</span></td>
+                                            <td><span t-out="', '.join(exam.group_ids.mapped('name'))"/></td>
+                                            <td>
+                                                <div t-foreach="assignments" t-as="assignment"><span t-out="assignment.room_id.name"/> : <span t-out="assignment.student_count"/></div>
+                                                <strong>Total affecté : <span t-out="sum(assignments.mapped('student_count'))"/> / <span t-out="exam.student_count"/></strong>
+                                            </td>
+                                            <td>
+                                                <div t-foreach="assignments" t-as="assignment"><span t-out="assignment.room_id.name"/> : <span t-out="', '.join(assignment.with_context(active_test=False).invigilator_ids.mapped('display_name')) or '—'"/></div>
+                                                <span t-if="not assignments">—</span>
+                                            </td>
                                         </tr>
-                                        <tr t-if="not rows[doc.id]"><td colspan="7">Aucun examen dans cette session.</td></tr>
+                                        <tr t-if="not doc.exam_ids"><td colspan="7">Aucun examen dans cette session.</td></tr>
                                     </tbody>
                                 </table>
                             </div>

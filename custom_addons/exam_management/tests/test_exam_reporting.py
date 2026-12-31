@@ -1,5 +1,6 @@
 from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, TransactionCase
+from lxml import html as lxml_html
 
 
 class TestExamReporting(TransactionCase):
@@ -49,6 +50,11 @@ class TestExamReporting(TransactionCase):
         self.env.flush_all()
 
     def test_global_report_html(self):
+        earlier_slot = self.env['exam.timeslot'].create({
+            'session_id': self.session.id, 'date': '2030-01-09', 'hour_start': 9, 'hour_end': 11,
+        })
+        self.exam.copy({'name': 'Épreuve antérieure', 'timeslot_id': earlier_slot.id})
+        self.exam.copy({'name': 'Épreuve sans créneau', 'timeslot_id': False})
         html, kind = self.env['ir.actions.report'].with_user(self.manager)._render_qweb_html(
             'exam_management.report_session_planning', self.session.ids,
         )
@@ -56,6 +62,20 @@ class TestExamReporting(TransactionCase):
         content = html.decode()
         for expected in ('Session rapports', 'Algèbre', 'Salle A', 'Salle B', 'Groupe rapport', 'Alami', 'Benali'):
             self.assertIn(expected, content)
+        rows = lxml_html.fromstring(content).xpath('//table[contains(@class, "table-bordered")]/tbody/tr')
+        self.assertEqual(len(rows), 3)
+        self.assertIn('Épreuve antérieure', rows[0].text_content())
+        self.assertIn('Non affectée', rows[0].text_content())
+        self.assertIn('Épreuve de maths', rows[1].text_content())
+        self.assertIn('Épreuve sans créneau', rows[2].text_content())
+        cells = rows[1].xpath('./td')
+        self.assertEqual([node.text_content().strip() for node in cells[3].xpath('./div')], ['Salle A', 'Salle B'])
+        self.assertEqual([' '.join(node.text_content().split()) for node in cells[5].xpath('./div')],
+                         ['Salle A : 15', 'Salle B : 15'])
+        self.assertIn('Total affecté : 30 / 30', ' '.join(cells[5].text_content().split()))
+        invigilators = [' '.join(node.text_content().split()) for node in cells[6].xpath('./div')]
+        self.assertIn('Salle A : Alami', invigilators[0])
+        self.assertIn('Salle B : Benali', invigilators[1])
         with self.assertRaises(AccessError):
             self.env['ir.actions.report'].with_user(self.user1)._render_qweb_html(
                 'exam_management.report_session_planning', self.session.ids,
