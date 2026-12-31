@@ -162,7 +162,6 @@ class ExamInvigilatorCalendar(models.Model):
     date_end = fields.Datetime(string='Fin', readonly=True)
     student_count = fields.Integer(string='Effectif affecté', readonly=True)
 
-    @api.model
     def action_print_my_planning(self):
         return self.env['exam.individual.calendar'].action_print_my_planning()
 
