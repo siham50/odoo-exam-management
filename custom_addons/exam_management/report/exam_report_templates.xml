@@ -12,7 +12,7 @@
                     <t t-else="" t-set="company" t-value="res_company"/>
                 </t>
                 <div class="article" t-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id" t-att-data-oe-lang="o and o.env.context.get('lang')">
-                    <div style="margin-bottom:50px; page-break-inside:avoid;">
+                    <div style="margin-bottom:32px; page-break-inside:avoid;">
                         <t t-call="exam_management.report_exam_header"/>
                     </div>
                     <t t-out="0"/>
@@ -29,21 +29,17 @@
         <field name="type">qweb</field><field name="visibility">public</field>
         <field name="arch" type="xml">
             <t t-name="exam_management.report_exam_header">
-                <table style="width:100%; border:0; border-collapse:collapse; page-break-inside:avoid;">
-                    <tr>
-                        <td style="width:170px; height:125px; border:0; padding:24px 15px 0 38px; vertical-align:top;">
-                            <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" alt="Logo de l'établissement" style="display:block; max-width:80px; max-height:100px; width:auto; height:auto;"/>
-                        </td>
-                        <td style="border:0; padding:0; vertical-align:top; font-size:10px; line-height:1.35;">
-                            <div style="max-height:100px; overflow:hidden; word-wrap:break-word;">
-                                <strong style="font-size:13px;" t-field="company.name"/>
-                                <div t-if="company.street" t-field="company.street"/>
-                                <div t-if="company.zip or company.city"><span t-field="company.zip"/> <span t-field="company.city"/></div>
-                                <div t-if="company.email" t-field="company.email"/>
-                            </div>
-                        </td>
-                    </tr>
-                </table>
+                <div style="display:table; width:100%; border:0; page-break-inside:avoid;">
+                    <div style="display:table-cell; width:170px; height:125px; padding:0 15px 0 38px; vertical-align:middle; border:0;">
+                        <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" alt="Logo de l'établissement" style="display:block; max-width:110px; max-height:110px; width:auto; height:auto;"/>
+                    </div>
+                    <div style="display:table-cell; padding:0; vertical-align:top; border:0; font-size:10px; line-height:1.35; word-wrap:break-word;">
+                        <strong style="font-size:13px;" t-field="company.name"/>
+                        <div t-if="company.street" t-field="company.street"/>
+                        <div t-if="company.zip or company.city"><span t-field="company.zip"/> <span t-field="company.city"/></div>
+                        <div t-if="company.email" t-field="company.email"/>
+                    </div>
+                </div>
             </t>
         </field>
     </record>
