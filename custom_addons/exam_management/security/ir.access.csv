@@ -29,5 +29,5 @@ access_exam_notification_manager,exam.notification responsable,exam.notification
 access_exam_notification_preview_manager,exam.notification.preview responsable,exam.notification.preview,exam_management.group_exam_manager,crud,
 access_exam_individual_calendar_user,exam.individual.calendar personnel,exam.individual.calendar,exam_management.group_exam_user,r,"[('invigilator_id.user_id', '=', user.id)]"
 access_exam_individual_calendar_manager,exam.individual.calendar responsable,exam.individual.calendar,exam_management.group_exam_manager,r,
-access_exam_individual_calendar_invigilator,exam.individual.calendar surveillant,exam.individual.calendar,exam_management.group_exam_invigilator,r,"[('invigilator_id.user_id', '=', user.id)]"
+access_exam_invigilator_calendar,exam.invigilator.calendar surveillant,exam.invigilator.calendar,exam_management.group_exam_invigilator,r,"[('owner_user_id', '=', user.id)]"
 access_exam_global_planning_invigilator,exam.global.planning surveillant,exam.global.planning,exam_management.group_exam_invigilator,r,

@@ -127,11 +127,11 @@ class TestExamReporting(TransactionCase):
         self.assertEqual(menu.parent_id, self.env.ref('exam_management.menu_exam_management_root'))
         self.assertEqual(menu.action, action)
         self.assertEqual(action.target, 'current')
-        self.assertEqual(action.res_model, 'exam.individual.calendar')
+        self.assertEqual(action.res_model, 'exam.invigilator.calendar')
         self.assertEqual(tuple(action.views[0]), (calendar_view.id, 'calendar'))
         self.assertEqual([mode for _view_id, mode in action.views], ['calendar', 'list', 'form'])
-        self.assertEqual(action.domain, "[('invigilator_id.user_id', '=', uid)]")
-        Calendar = self.env['exam.individual.calendar']
+        self.assertEqual(action.domain, "[('owner_user_id', '=', uid)]")
+        Calendar = self.env['exam.invigilator.calendar']
         Calendar.with_user(users[0]).get_views([
             (calendar_view.id, 'calendar'), (action.search_view_id.id, 'search'),
         ])
@@ -140,7 +140,22 @@ class TestExamReporting(TransactionCase):
         self.assertEqual(len(own), 1)
         self.assertEqual(own[0]['room_label'], 'Salle A')
         self.assertFalse(Calendar.with_user(users[1]).search_read([], fields))
-        other = Calendar.sudo().search([('invigilator_id', '=', self.inv2.id)], limit=1)
+        for start, end, expected in (
+            ('2030-01-07 00:00:00', '2030-01-14 00:00:00', 1),
+            ('2030-01-14 00:00:00', '2030-01-21 00:00:00', 0),
+            ('2030-01-01 00:00:00', '2030-02-01 00:00:00', 1),
+            ('2030-02-01 00:00:00', '2030-03-01 00:00:00', 0),
+        ):
+            self.env.invalidate_all()
+            records = Calendar.with_user(users[0]).search_read([
+                ('date_start', '<', end), ('date_end', '>=', start),
+            ], fields)
+            self.assertEqual(len(records), expected)
+        self.env.invalidate_all()
+        displayed = Calendar.with_user(users[0]).browse(own[0]['id']).web_read({name: {} for name in fields})
+        self.assertEqual(displayed[0]['exam_label'], 'Épreuve de maths')
+        self.assertEqual(displayed[0]['display_name'], 'Épreuve de maths')
+        other = Calendar.sudo().search([('owner_user_id', '=', self.user2.id)], limit=1)
         with self.assertRaises(AccessError):
             other.with_user(users[0]).read(fields)
 
@@ -167,14 +182,14 @@ class TestExamReporting(TransactionCase):
         ])
         self.assertIn(self.exam.id, global_planning.search([]).ids)
         self.assertEqual(global_planning.browse(self.exam.id).rooms, 'Salle A, Salle B')
-        own = self.env['exam.individual.calendar'].with_user(user).search([])
+        own = self.env['exam.invigilator.calendar'].with_user(user).search([])
         self.assertEqual(len(own), 1)
         self.assertEqual(own.room_label, 'Salle A')
         self.assertTrue(own.read(['display_name', 'exam_label', 'session_label', 'room_label']))
-        other = self.env['exam.individual.calendar'].sudo().search([('invigilator_id', '=', self.inv2.id)], limit=1)
+        other = self.env['exam.invigilator.calendar'].sudo().search([('owner_user_id', '=', self.user2.id)], limit=1)
         with self.assertRaises(AccessError):
             other.with_user(user).read(['room_label'])
-        for model in ('exam.exam', 'exam.session', 'exam.room', 'exam.room.assignment'):
+        for model in ('exam.exam', 'exam.session', 'exam.timeslot', 'exam.room', 'exam.room.assignment', 'exam.individual.calendar'):
             with self.subTest(model=model), self.assertRaises(AccessError):
                 self.env[model].with_user(user).search([])
         invigilators = self.env['exam.invigilator'].with_user(user)
@@ -224,3 +239,61 @@ class TestExamReportingPDF(HttpCase, TestExamReporting):
                 content, kind = reports._render_qweb_pdf(report_name, docids)
                 self.assertEqual(kind, 'pdf')
                 self.assertTrue(content.startswith(b'%PDF-'))
+
+
+class TestExamCalendarBrowser(HttpCase, TestExamReporting):
+    def test_invigilator_calendar_navigation(self):
+        role = self.env.ref('exam_management.group_exam_invigilator')
+        user = self.env['res.users'].create({
+            'name': 'Surveillant navigateur', 'login': 'calendar_browser', 'password': 'calendar_browser',
+            'group_ids': [(6, 0, role.ids)],
+        })
+        self.inv1.user_id = user
+        action = self.env.ref('exam_management.action_exam_invigilator_my_calendar')
+        action.context = "{'initial_date': '2030-01-10 09:00:00'}"
+        menu = self.env.ref('exam_management.menu_exam_invigilator_my_calendar')
+        self.browser_js(
+            '/odoo/action-%s?menu_id=%s' % (action.id, menu.id),
+            '''
+            (async () => {
+                const wait = async (condition, message) => {
+                    for (let n = 0; n < 120; n++) {
+                        if (condition()) return;
+                        await new Promise(resolve => setTimeout(resolve, 100));
+                    }
+                    throw new Error(message);
+                };
+                const select = (selector) => document.querySelector(selector);
+                const heading = () => select('.o_calendar_header h5')?.textContent;
+                await wait(() => select('.o_calendar_button_next') && select('.fc-event'), 'Calendrier initial absent');
+                let before = heading();
+                select('.o_calendar_button_next').click();
+                await wait(() => heading() !== before && !select('.fc-event'), 'Semaine vide non affichée');
+                before = heading();
+                select('.o_calendar_button_prev').click();
+                await wait(() => heading() !== before && select('.fc-event'), 'Retour à la surveillance impossible');
+                select('.scale_button_selection').click();
+                await wait(() => select('.o_scale_button_month'), 'Sélection du mois absente');
+                select('.o_scale_button_month').click();
+                await wait(() => select('.fc-dayGridMonth-view') && select('.fc-event'), 'Vue mensuelle absente');
+                before = heading();
+                select('.o_calendar_button_next').click();
+                await wait(() => heading() !== before && !select('.fc-event'), 'Mois vide non affiché');
+                before = heading();
+                select('.o_calendar_button_prev').click();
+                await wait(() => heading() !== before && select('.fc-event'), 'Retour au mois impossible');
+                select('.o_switch_view.o_list').click();
+                await wait(() => select('.o_list_view') && document.body.textContent.includes('Salle A'), 'Liste personnelle absente');
+                if (document.body.textContent.includes('Salle B')) throw new Error('Surveillance d’un autre intervenant visible');
+                select('.o_switch_view.o_calendar').click();
+                await wait(() => select('.fc-event'), 'Retour au calendrier impossible');
+                select('.fc-event').click();
+                await wait(() => select('.o_cw_popover_edit'), 'Ouverture de l’événement impossible');
+                select('.o_cw_popover_edit').click();
+                await wait(() => select('.o_form_view') && document.body.textContent.includes('Salle A'), 'Fiche de consultation absente');
+                console.log('test successful');
+            })().catch(error => console.error(error));
+            ''',
+            ready='odoo.isReady === true', login='calendar_browser', timeout=90,
+        )
+        self._logger.info('Navigation calendrier surveillant vérifiée dans le navigateur')

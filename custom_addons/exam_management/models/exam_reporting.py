@@ -140,6 +140,55 @@ class ExamIndividualCalendar(models.Model):
         ''')
 
 
+class ExamInvigilatorCalendar(models.Model):
+    _name = 'exam.invigilator.calendar'
+    _description = 'Mes surveillances en lecture seule'
+    _auto = False
+    _order = 'date_start, id'
+    _rec_name = 'exam_label'
+    _depends = {
+        'exam.room.assignment': ['exam_id', 'room_id', 'student_count', 'invigilator_ids'],
+        'exam.invigilator': ['user_id'],
+        'exam.exam': ['name', 'session_id', 'planning_start', 'planning_end'],
+        'exam.session': ['name'],
+        'exam.room': ['name'],
+    }
+
+    owner_user_id = fields.Integer(string='Utilisateur', readonly=True)
+    exam_label = fields.Char(string='Examen', readonly=True)
+    session_label = fields.Char(string='Session', readonly=True)
+    room_label = fields.Char(string='Salle', readonly=True)
+    date_start = fields.Datetime(string='Début', readonly=True)
+    date_end = fields.Datetime(string='Fin', readonly=True)
+    student_count = fields.Integer(string='Effectif affecté', readonly=True)
+
+    @api.model
+    def action_print_my_planning(self):
+        return self.env['exam.individual.calendar'].action_print_my_planning()
+
+    def init(self):
+        self.env.registry.post_init(self._create_invigilator_calendar_view)
+
+    def _create_invigilator_calendar_view(self):
+        tools.drop_view_if_exists(self.env.cr, self._table)
+        self.env.cr.execute('''
+            CREATE VIEW exam_invigilator_calendar AS
+            SELECT (((a.id::bigint + r.invigilator_id::bigint) *
+                     (a.id::bigint + r.invigilator_id::bigint + 1)) / 2 + r.invigilator_id::bigint) AS id,
+                   i.user_id AS owner_user_id, e.name AS exam_label,
+                   s.name AS session_label, room.name AS room_label,
+                   e.planning_start AS date_start, e.planning_end AS date_end,
+                   a.student_count AS student_count
+              FROM exam_room_assignment a
+              JOIN exam_assignment_invigilator_rel r ON r.assignment_id = a.id
+              JOIN exam_invigilator i ON i.id = r.invigilator_id
+              JOIN exam_exam e ON e.id = a.exam_id
+              JOIN exam_session s ON s.id = e.session_id
+              JOIN exam_room room ON room.id = a.room_id
+             WHERE e.planning_start IS NOT NULL AND e.planning_end IS NOT NULL
+        ''')
+
+
 class ReportExamSessionPlanning(models.AbstractModel):
     _name = 'report.exam_management.report_session_planning'
     _description = 'Rapport du planning global'
