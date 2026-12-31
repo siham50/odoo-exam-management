@@ -15,6 +15,7 @@
         'views/exam_academic_views.xml',
         'views/exam_planning_views.xml',
         'views/exam_publication_views.xml',
+        'views/exam_public_planning_templates.xml',
         'report/exam_report_templates.xml',
         'report/exam_report_actions.xml',
         'views/exam_reporting_views.xml',

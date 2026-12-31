@@ -280,8 +280,13 @@ class ExamSessionPublication(models.Model):
                             'notification_type': 'inbox', 'notification_status': 'sent',
                         })
                         record.internal_message_id = message.id
+            # Keep display labels in the published snapshot without changing validation semantics.
+            subjects = {exam.id: exam.subject_id.name for exam in session.exam_ids}
+            for exam_data in current['exams']:
+                exam_data['subject_name'] = subjects.get(exam_data['id']) or ''
+            published = json.dumps(current, sort_keys=True, ensure_ascii=False)
             super(ExamSessionPublication, session).write({
-                'state': 'published', 'published_snapshot': serialized, 'publication_revision': revision,
+                'state': 'published', 'published_snapshot': published, 'publication_revision': revision,
             })
         if new_mail_ids:
             self.env.cr.postcommit.add(partial(_send_publication_emails, self.env.registry, tuple(new_mail_ids)))

@@ -174,6 +174,17 @@ class TestExamPublication(TransactionCase):
         removed = history.filtered(lambda item: item.invigilator_id == self.inv2).sorted('id')
         self.assertEqual(len(removed), 2)
         self.assertIn('plus de surveillance', removed[-1].body_html)
+        class FakeRequest:
+            env = self.env
+
+            @staticmethod
+            def make_response(body, headers):
+                return Response(body, headers=headers)
+
+        with patch.object(exam_planning, 'request', FakeRequest()):
+            page = exam_planning.ExamPlanningController().individual_planning(removed[-1].access_token)
+            self.assertIn('aucune surveillance affectée', page.get_data(as_text=True))
+            self.assertNotIn('Salle A', page.get_data(as_text=True))
 
     def test_https_required_before_publishing(self):
         self.session.with_user(self.manager).action_validate_planning()
@@ -251,7 +262,21 @@ class TestExamPublication(TransactionCase):
             body, headers = response.get_data(as_text=True), response.headers
             self.assertIn('Salle A', body)
             self.assertNotIn('Salle B', body)
+            self.assertIn('Matière', body)
+            self.assertIn('Télécharger le PDF', body)
+            self.assertNotIn('Consulter mon planning individuel', body)
             self.assertEqual(headers['Cache-Control'], 'no-store, private')
+            self.exam.subject_id.name = 'Matière modifiée'
+            self.assertIn('Matière', controller.individual_planning(old_token).get_data(as_text=True))
+            self.assertNotIn('Matière modifiée', controller.individual_planning(old_token).get_data(as_text=True))
+            with patch.object(type(self.env['ir.actions.report']), '_run_pdf_engine_without_processing', return_value=b'%PDF-test') as render_pdf:
+                pdf = controller.individual_planning_pdf(old_token)
+                self.assertEqual(pdf.data, b'%PDF-test')
+                pdf_html = render_pdf.call_args.args[1][0]
+                self.assertIn('Matière', pdf_html)
+                self.assertNotIn('Matière modifiée', pdf_html)
+                self.assertIn('Salle A', pdf_html)
+                self.assertNotIn('Salle B', pdf_html)
             with self.assertRaises(NotFound):
                 controller.individual_planning('lien-invalide')
             self.room1.name = 'Nouvelle salle'
@@ -275,8 +300,17 @@ class TestExamPublicationHTTP(HttpCase, TestExamPublication):
         self.assertEqual(response.status_code, 200)
         self.assertIn('Salle A', response.text)
         self.assertNotIn('Salle B', response.text)
+        self.assertIn('Matière', response.text)
+        self.assertIn('Télécharger le PDF', response.text)
+        self.assertNotIn('Consulter mon planning individuel', response.text)
         self.assertIn('no-store', response.headers.get('Cache-Control', ''))
         self.assertEqual(self.url_open('/exam/planning/lien-invalide').status_code, 404)
+        self.assertEqual(self.url_open('/exam/planning/lien-invalide/pdf').status_code, 404)
+        pdf = self.url_open('/exam/planning/' + old_token + '/pdf')
+        self.assertEqual(pdf.status_code, 200)
+        self.assertEqual(pdf.headers.get('Content-Type'), 'application/pdf')
+        self.assertTrue(pdf.content.startswith(b'%PDF-'))
+        self.assertIn('no-store', pdf.headers.get('Cache-Control', ''))
         self.room1.name = 'Salle modifiée'
         self.session.with_user(self.manager).action_validate_planning()
         still_published = self.url_open('/exam/planning/' + old_token)
@@ -285,6 +319,7 @@ class TestExamPublicationHTTP(HttpCase, TestExamPublication):
         self.assertNotIn('Salle modifiée', still_published.text)
         self.session.with_user(self.manager).action_publish_planning()
         self.assertEqual(self.url_open('/exam/planning/' + old_token).status_code, 404)
+        self.assertEqual(self.url_open('/exam/planning/' + old_token + '/pdf').status_code, 404)
         latest = self.env['exam.notification'].sudo().search([
             ('session_id', '=', self.session.id), ('invigilator_id', '=', self.inv1.id),
         ], order='id desc', limit=1)

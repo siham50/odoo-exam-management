@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="public_individual_planning" model="ir.ui.view">
+        <field name="name">exam_management.public_individual_planning</field>
+        <field name="key">exam_management.public_individual_planning</field>
+        <field name="type">qweb</field><field name="visibility">public</field>
+        <field name="arch" type="xml">
+            <t t-name="exam_management.public_individual_planning">
+                <html lang="fr">
+                    <head>
+                        <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+                        <meta name="robots" content="noindex,nofollow"/><title>Mon planning de surveillance</title>
+                        <style>
+                            * { box-sizing: border-box; }
+                            body { margin: 0; background: #f2f5f9; color: #172942; font: 16px/1.55 system-ui, -apple-system, sans-serif; }
+                            .topbar { background: #132f50; color: #fff; }
+                            .topbar-inner { max-width: 1120px; margin: auto; padding: 19px 28px; font-weight: 700; letter-spacing: .02em; }
+                            .topbar span { color: #a8d8ee; }
+                            main { max-width: 1120px; margin: auto; padding: 44px 28px 70px; }
+                            .eyebrow { color: #14708e; font-size: 12px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+                            h1 { font-size: clamp(28px, 4vw, 42px); letter-spacing: -.035em; line-height: 1.15; margin: 9px 0 10px; }
+                            .intro { color: #60718a; margin: 0; }
+                            .heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 30px; }
+                            .button { display: inline-block; flex-shrink: 0; background: #137899; color: white; padding: 12px 19px; border-radius: 9px; font-weight: 700; text-decoration: none; }
+                            .button:hover, .button:focus { background: #0a5e7b; }
+                            .card { background: white; border: 1px solid #dce5ee; border-radius: 14px; box-shadow: 0 8px 28px #1636530a; overflow: hidden; margin-bottom: 20px; }
+                            .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 24px; }
+                            .label { display: block; color: #73839a; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+                            .value { display: block; margin-top: 4px; font-weight: 700; overflow-wrap: anywhere; }
+                            .card-head { padding: 22px 24px; border-bottom: 1px solid #e4ebf2; }
+                            .card-head h2, .instructions h2 { font-size: 19px; margin: 0; }
+                            .card-head p { color: #73839a; font-size: 14px; margin: 4px 0 0; }
+                            .table-wrap { overflow-x: auto; }
+                            table { width: 100%; border-collapse: collapse; text-align: left; }
+                            th { background: #f8fafc; color: #60718a; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+                            th, td { padding: 15px 24px; border-bottom: 1px solid #edf1f5; vertical-align: top; }
+                            tbody tr:last-child td { border-bottom: 0; }
+                            .empty { padding: 30px 24px; color: #60718a; }
+                            .instructions { padding: 24px; border-left: 4px solid #55b3c7; }
+                            .instructions p { white-space: pre-wrap; color: #475b74; margin: 10px 0 0; }
+                            footer { color: #78889d; font-size: 13px; text-align: center; padding-top: 8px; }
+                            @media (max-width: 720px) {
+                                main { padding: 28px 16px 48px; }
+                                .topbar-inner { padding: 16px; }
+                                .heading { align-items: start; flex-direction: column; }
+                                .facts { grid-template-columns: repeat(2, 1fr); }
+                                table, tbody, tr, td { display: block; }
+                                thead { display: none; }
+                                tr { padding: 12px 20px; border-bottom: 1px solid #e4ebf2; }
+                                td { display: flex; gap: 12px; justify-content: space-between; padding: 6px 0; border: 0; text-align: right; }
+                                td:before { content: attr(data-label); color: #73839a; font-size: 12px; font-weight: 700; text-align: left; text-transform: uppercase; }
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="topbar"><div class="topbar-inner">GESTION <span>DES EXAMENS</span></div></div>
+                        <main>
+                            <div class="heading">
+                                <div><div class="eyebrow">Espace surveillant</div><h1>Mon planning de surveillance</h1><p class="intro">Dernière version publiée de vos affectations.</p></div>
+                                <a class="button" t-att-href="pdf_url">Télécharger le PDF</a>
+                            </div>
+                            <section class="card facts" aria-label="Informations de la session">
+                                <div><span class="label">Surveillant</span><span class="value" t-out="planning['name']"/></div>
+                                <div><span class="label">Session</span><span class="value" t-out="planning['session']"/></div>
+                                <div><span class="label">Année universitaire</span><span class="value" t-out="planning['academic_year']"/></div>
+                                <div><span class="label">Semestre</span><span class="value" t-out="planning['semester']"/></div>
+                                <div><span class="label">Période</span><span class="value"><t t-out="planning['date_start']"/> — <t t-out="planning['date_end']"/></span></div>
+                                <div><span class="label">Fuseau horaire</span><span class="value" t-out="planning['timezone']"/></div>
+                            </section>
+                            <section class="card">
+                                <div class="card-head"><h2>Mes surveillances</h2><p>Dates et horaires de la session publiée</p></div>
+                                <div t-if="not planning['items']" class="empty">Vous n’avez actuellement aucune surveillance affectée pour cette session.</div>
+                                <div t-if="planning['items']" class="table-wrap"><table>
+                                    <thead><tr><th>Date</th><th>Horaire</th><th>Examen</th><th>Matière</th><th>Salle</th></tr></thead>
+                                    <tbody><tr t-foreach="planning['items']" t-as="item">
+                                        <td data-label="Date" t-out="item['date']"/><td data-label="Horaire"><t t-out="item['start']"/> – <t t-out="item['end']"/></td>
+                                        <td data-label="Examen" t-out="item['exam']"/><td data-label="Matière" t-out="item['subject']"/><td data-label="Salle" t-out="item['room']"/>
+                                    </tr></tbody>
+                                </table></div>
+                            </section>
+                            <section class="card instructions"><h2>Consignes de surveillance</h2><p t-out="planning['instructions'] or 'Aucune consigne particulière pour cette session.'"/></section>
+                            <footer>Ce lien personnel donne accès à la dernière version publiée de votre planning.</footer>
+                        </main>
+                    </body>
+                </html>
+            </t>
+        </field>
+    </record>
+    <record id="public_individual_planning_pdf" model="ir.ui.view">
+        <field name="name">exam_management.public_individual_planning_pdf</field>
+        <field name="key">exam_management.public_individual_planning_pdf</field>
+        <field name="type">qweb</field><field name="visibility">public</field>
+        <field name="arch" type="xml">
+            <t t-name="exam_management.public_individual_planning_pdf">
+                <html lang="fr"><head><meta charset="utf-8"/><title>Planning individuel</title>
+                    <style>
+                        body { font: 12px/1.45 Arial, sans-serif; color: #172942; }
+                        .brand { color: #137899; font-size: 11px; font-weight: bold; letter-spacing: 1px; }
+                        h1 { font-size: 24px; margin: 8px 0; } h2 { font-size: 16px; margin-top: 24px; }
+                        .meta { padding: 14px; background: #f1f5f9; margin: 18px 0; }
+                        table { width: 100%; border-collapse: collapse; } th, td { border: 1px solid #cdd9e3; padding: 8px; text-align: left; }
+                        th { background: #e8f0f4; } tr { page-break-inside: avoid; } .instructions { white-space: pre-wrap; }
+                    </style>
+                </head><body>
+                    <div class="brand">GESTION DES EXAMENS</div><h1>Planning individuel de surveillance</h1>
+                    <div class="meta">
+                        <div><strong>Surveillant : </strong><t t-out="planning['name']"/></div>
+                        <div><strong>Session : </strong><t t-out="planning['session']"/> — <t t-out="planning['academic_year']"/> — <t t-out="planning['semester']"/></div>
+                        <div><strong>Période : </strong><t t-out="planning['date_start']"/> — <t t-out="planning['date_end']"/> | <strong>Fuseau : </strong><t t-out="planning['timezone']"/></div>
+                    </div>
+                    <h2>Mes surveillances</h2>
+                    <p t-if="not planning['items']">Vous n’avez actuellement aucune surveillance affectée pour cette session.</p>
+                    <table t-if="planning['items']"><thead><tr><th>Date</th><th>Horaire</th><th>Examen</th><th>Matière</th><th>Salle</th></tr></thead>
+                        <tbody><tr t-foreach="planning['items']" t-as="item"><td t-out="item['date']"/><td><t t-out="item['start']"/> – <t t-out="item['end']"/></td><td t-out="item['exam']"/><td t-out="item['subject']"/><td t-out="item['room']"/></tr></tbody>
+                    </table>
+                    <h2>Consignes de surveillance</h2><div class="instructions" t-out="planning['instructions'] or 'Aucune consigne particulière pour cette session.'"/>
+                </body></html>
+            </t>
+        </field>
+    </record>
+</odoo>
