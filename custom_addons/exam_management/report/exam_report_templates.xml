@@ -29,13 +29,13 @@
         <field name="type">qweb</field><field name="visibility">public</field>
         <field name="arch" type="xml">
             <t t-name="exam_management.report_exam_header">
-                <table style="width:100%; border-collapse:collapse; border-bottom:1px solid #cbd5df; page-break-inside:avoid;">
+                <table style="width:100%; border:0; border-collapse:collapse; page-break-inside:avoid;">
                     <tr>
-                        <td style="width:135px; height:65px; padding:0 15px 10px 0; vertical-align:middle;">
-                            <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" alt="Logo de l'établissement" style="display:block; max-width:120px; max-height:55px; width:auto; height:auto;"/>
+                        <td style="width:170px; height:125px; border:0; padding:24px 15px 0 38px; vertical-align:top;">
+                            <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" alt="Logo de l'établissement" style="display:block; max-width:80px; max-height:100px; width:auto; height:auto;"/>
                         </td>
-                        <td style="padding:0 0 10px; vertical-align:middle; font-size:10px; line-height:1.35;">
-                            <div style="max-height:55px; overflow:hidden; word-wrap:break-word;">
+                        <td style="border:0; padding:0; vertical-align:top; font-size:10px; line-height:1.35;">
+                            <div style="max-height:100px; overflow:hidden; word-wrap:break-word;">
                                 <strong style="font-size:13px;" t-field="company.name"/>
                                 <div t-if="company.street" t-field="company.street"/>
                                 <div t-if="company.zip or company.city"><span t-field="company.zip"/> <span t-field="company.city"/></div>
@@ -53,7 +53,7 @@
         <field name="type">qweb</field><field name="visibility">public</field>
         <field name="arch" type="xml">
             <t t-name="exam_management.report_session_planning">
-                <t t-set="data_report_margin_top" t-value="35"/>
+                <t t-set="data_report_margin_top" t-value="65"/>
                 <t t-set="data_report_header_spacing" t-value="15"/>
                 <t t-call="web.html_container">
                     <t t-foreach="docs" t-as="doc">
@@ -105,7 +105,7 @@
         <field name="type">qweb</field><field name="visibility">public</field>
         <field name="arch" type="xml">
             <t t-name="exam_management.report_invigilator_planning">
-                <t t-set="data_report_margin_top" t-value="35"/>
+                <t t-set="data_report_margin_top" t-value="65"/>
                 <t t-set="data_report_header_spacing" t-value="15"/>
                 <t t-call="web.html_container">
                     <t t-foreach="docs" t-as="doc">

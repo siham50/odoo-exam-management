@@ -102,7 +102,9 @@
                         th { background: #e8f0f4; } tr { page-break-inside: avoid; } .instructions { white-space: pre-wrap; }
                     </style>
                 </head><body>
-                    <div class="brand">GESTION DES EXAMENS</div><h1>Planning individuel de surveillance</h1>
+                    <t t-set="company" t-value="env.company.sudo()"/>
+                    <div style="margin-bottom:100px;"><t t-call="exam_management.report_exam_header"/></div>
+                    <h1>Planning individuel de surveillance</h1>
                     <div class="meta">
                         <div><strong>Surveillant : </strong><t t-out="planning['name']"/></div>
                         <div><strong>Session : </strong><t t-out="planning['session']"/> — <t t-out="planning['academic_year']"/> — <t t-out="planning['semester']"/></div>
